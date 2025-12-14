@@ -1,0 +1,112 @@
+import express, { Application } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import path from 'path';
+import { appConfig } from './config/app.config';
+import { logger } from './common/logger';
+import { testDatabaseConnection, closeDatabaseConnection } from './common/database';
+import { getRedisClient, closeRedisConnection } from './common/redis';
+import { errorHandler, notFoundHandler } from './common/middleware/error-handler';
+import apiRoutes from './routes';
+
+const app: Application = express();
+
+// Security middleware
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: false, // Disable CSP for now to allow images
+}));
+app.use(cors({
+  origin: appConfig.cors.origins,
+  credentials: appConfig.cors.credentials,
+}));
+
+// Body parsing middleware
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Serve static media files with CORS headers
+// Use process.cwd() to get the backend directory (where npm run dev is executed)
+const mediaPath = path.join(process.cwd(), 'media');
+app.use('/media', (req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET');
+  res.header('Cross-Origin-Resource-Policy', 'cross-origin');
+  next();
+}, express.static(mediaPath));
+logger.info(`Serving media files from: ${mediaPath}`);
+
+// Request logging
+app.use((req, res, next) => {
+  logger.debug(`${req.method} ${req.path}`);
+  next();
+});
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    environment: appConfig.nodeEnv,
+    version: '1.0.0',
+  });
+});
+
+// API routes
+app.use('/api', apiRoutes);
+
+// 404 handler
+app.use(notFoundHandler);
+
+// Error handler
+app.use(errorHandler);
+
+// Initialize connections and start server
+async function startServer() {
+  try {
+    // Test database connection
+    const dbConnected = await testDatabaseConnection();
+    if (!dbConnected) {
+      throw new Error('Database connection failed');
+    }
+
+    // Test Redis connection (optional)
+    try {
+      await getRedisClient();
+    } catch (redisError) {
+      logger.warn('Redis connection failed, continuing without cache:', redisError);
+    }
+
+    // Start server
+    const PORT = appConfig.port;
+    app.listen(PORT, () => {
+      logger.info(`🚀 Server running on port ${PORT}`);
+      logger.info(`📝 Environment: ${appConfig.nodeEnv}`);
+      logger.info(`🔗 API URL: ${appConfig.apiUrl}`);
+      logger.info(`🏥 Health check: ${appConfig.apiUrl}/health`);
+    });
+  } catch (error) {
+    logger.error('Failed to start server:', error);
+    process.exit(1);
+  }
+}
+
+// Graceful shutdown
+process.on('SIGTERM', async () => {
+  logger.info('SIGTERM received, shutting down gracefully...');
+  await closeDatabaseConnection();
+  await closeRedisConnection();
+  process.exit(0);
+});
+
+process.on('SIGINT', async () => {
+  logger.info('SIGINT received, shutting down gracefully...');
+  await closeDatabaseConnection();
+  await closeRedisConnection();
+  process.exit(0);
+});
+
+startServer();
+
+export default app;
+

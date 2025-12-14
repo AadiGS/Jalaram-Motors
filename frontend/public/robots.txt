@@ -1,0 +1,20 @@
+# Allow all crawlers
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: http://localhost:3002/sitemap.xml
+
+# Crawl delay
+Crawl-delay: 10
+
+# Specific directives for Google
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 5
+
+# Specific directives for Bing
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 5
+

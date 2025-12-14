@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        img {
+            max-width: 100%;
+            border: 2px solid #ccc;
+            margin: 20px 0;
+        }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Media Test Page</h1>
+    
+    <h2>Test 1: Direct Image Load</h2>
+    <img 
+        src="http://localhost:3001/media/products/0821a08c-5349-4141-a9d3-c9986414ddad/1763893508923-738229479.jpg" 
+        alt="Test Image"
+        onload="document.getElementById('status1').innerHTML = '✅ Image loaded successfully!'; document.getElementById('status1').className = 'success';"
+        onerror="document.getElementById('status1').innerHTML = '❌ Image failed to load'; document.getElementById('status1').className = 'error';"
+    />
+    <p id="status1">Loading...</p>
+
+    <h2>Test 2: Fetch API</h2>
+    <div id="status2">Testing...</div>
+    <img id="fetchedImage" style="display:none;" />
+
+    <h2>Test 3: Product API Response</h2>
+    <div id="status3">Loading product data...</div>
+    <pre id="productData" style="background: #f5f5f5; padding: 10px; overflow-x: auto;"></pre>
+
+    <script>
+        // Test 2: Fetch API
+        fetch('http://localhost:3001/media/products/0821a08c-5349-4141-a9d3-c9986414ddad/1763893508923-738229479.jpg')
+            .then(response => {
+                if (response.ok) {
+                    document.getElementById('status2').innerHTML = '✅ Fetch successful! Status: ' + response.status;
+                    document.getElementById('status2').className = 'success';
+                    return response.blob();
+                } else {
+                    throw new Error('Status: ' + response.status);
+                }
+            })
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const img = document.getElementById('fetchedImage');
+                img.src = url;
+                img.style.display = 'block';
+            })
+            .catch(error => {
+                document.getElementById('status2').innerHTML = '❌ Fetch failed: ' + error.message;
+                document.getElementById('status2').className = 'error';
+            });
+
+        // Test 3: Product API
+        fetch('http://localhost:3001/api/products/0821a08c-5349-4141-a9d3-c9986414ddad')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('status3').innerHTML = '✅ Product API working!';
+                document.getElementById('status3').className = 'success';
+                document.getElementById('productData').textContent = JSON.stringify(data, null, 2);
+            })
+            .catch(error => {
+                document.getElementById('status3').innerHTML = '❌ Product API failed: ' + error.message;
+                document.getElementById('status3').className = 'error';
+            });
+    </script>
+</body>
+</html>
+
