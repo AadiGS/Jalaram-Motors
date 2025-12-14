@@ -6,9 +6,9 @@ export const appConfig = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT || '3001', 10),
   appName: process.env.APP_NAME || 'Catalog Site',
-  appUrl: process.env.APP_URL || 'http://localhost:3000',
+  appUrl: process.env.APP_URL || 'http://localhost:3002',
   apiUrl: process.env.API_URL || 'http://localhost:3001',
-  adminUrl: process.env.ADMIN_URL || 'http://localhost:3002',
+  adminUrl: process.env.ADMIN_URL || 'http://localhost:3000',
   
   cors: {
     origins: (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:3002').split(','),

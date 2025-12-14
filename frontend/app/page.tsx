@@ -38,7 +38,8 @@ interface ActiveFlag {
 interface Product {
   id: string;
   title: string;
-  price: number | null;
+  price: string | null;
+  discounted_price?: string | null;
   short_description: string | null;
   category_name: string;
   dealer_name: string;

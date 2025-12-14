@@ -15,15 +15,38 @@ interface Settings {
   carousel_delay_seconds: number;
 }
 
+interface WatermarkSettings {
+  enable_watermark: boolean;
+  watermark_text: string;
+  watermark_position_horizontal: 'left' | 'center' | 'right';
+  watermark_position_vertical: 'top' | 'center' | 'bottom';
+  watermark_opacity: number;
+  watermark_color: string;
+  watermark_font_size: number;
+}
+
 export default function Carousel() {
   const [images, setImages] = useState<CarouselImage[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [watermarkSettings, setWatermarkSettings] = useState<WatermarkSettings | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    fetchCarouselData();
+    let isMounted = true;
+    
+    const loadData = async () => {
+      if (isMounted) {
+        await fetchCarouselData();
+      }
+    };
+    
+    loadData();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -47,6 +70,8 @@ export default function Carousel() {
   }, [images.length, settings, isPaused, currentIndex]);
 
   const fetchCarouselData = async () => {
+    let isMounted = true;
+    
     try {
       // Fetch settings and carousel images
       const [settingsRes, imagesRes] = await Promise.all([
@@ -54,10 +79,28 @@ export default function Carousel() {
         axios.get('http://localhost:3001/api/settings/carousel?activeOnly=true'),
       ]);
 
-      setSettings(settingsRes.data.data);
+      if (!isMounted) return;
+
+      const settingsData = settingsRes.data.data;
+      setSettings(settingsData);
       setImages(imagesRes.data.data || []);
+      
+      // Extract watermark settings
+      if (settingsData) {
+        setWatermarkSettings({
+          enable_watermark: settingsData.enable_watermark,
+          watermark_text: settingsData.watermark_text,
+          watermark_position_horizontal: settingsData.watermark_position_horizontal,
+          watermark_position_vertical: settingsData.watermark_position_vertical,
+          watermark_opacity: settingsData.watermark_opacity,
+          watermark_color: settingsData.watermark_color,
+          watermark_font_size: settingsData.watermark_font_size,
+        });
+      }
     } catch (error) {
-      console.error('Failed to fetch carousel data:', error);
+      if (isMounted) {
+        console.error('Failed to fetch carousel data:', error);
+      }
     }
   };
 
@@ -86,11 +129,53 @@ export default function Carousel() {
 
   const currentImage = images[currentIndex];
 
+  const getWatermarkPosition = () => {
+    if (!watermarkSettings) return {};
+
+    const positions: React.CSSProperties = {
+      position: 'absolute',
+      pointerEvents: 'none',
+      color: watermarkSettings.watermark_color,
+      opacity: watermarkSettings.watermark_opacity / 100,
+      fontSize: `${watermarkSettings.watermark_font_size}px`,
+      fontWeight: 'bold',
+      textShadow: '1px 1px 2px rgba(0,0,0,0.5), -1px -1px 2px rgba(0,0,0,0.5)',
+      padding: '0.5rem',
+      zIndex: 10,
+    };
+
+    // Horizontal positioning
+    if (watermarkSettings.watermark_position_horizontal === 'left') {
+      positions.left = '0';
+    } else if (watermarkSettings.watermark_position_horizontal === 'right') {
+      positions.right = '0';
+    } else {
+      positions.left = '50%';
+      positions.transform = 'translateX(-50%)';
+    }
+
+    // Vertical positioning
+    if (watermarkSettings.watermark_position_vertical === 'top') {
+      positions.top = '0';
+    } else if (watermarkSettings.watermark_position_vertical === 'bottom') {
+      positions.bottom = '0';
+    } else {
+      positions.top = '50%';
+      if (watermarkSettings.watermark_position_horizontal === 'center') {
+        positions.transform = 'translate(-50%, -50%)';
+      } else {
+        positions.transform = 'translateY(-50%)';
+      }
+    }
+
+    return positions;
+  };
+
   return (
-    <div className="relative w-full bg-gray-900" style={{ height: '35vh' }}>
+    <div className="relative w-full bg-white" style={{ height: '35vh' }}>
       {/* Carousel Images */}
       <div
-        className="relative w-full h-full overflow-hidden cursor-pointer"
+        className="relative w-full h-full overflow-hidden cursor-pointer bg-white"
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
@@ -99,25 +184,33 @@ export default function Carousel() {
         {images.map((image, index) => (
           <div
             key={image.id}
-            className={`absolute inset-0 flex items-center justify-center transition-opacity duration-500 ${
+            className={`absolute inset-0 flex items-center justify-center bg-white transition-opacity duration-500 ${
               index === currentIndex ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <img
-              src={`http://localhost:3001${image.image_url}`}
-              alt={image.alt_text || `Slide ${index + 1}`}
-              className="h-full w-auto max-w-none"
-              style={{
-                objectFit: 'contain',
-                maxHeight: '100%',
-              }}
-            />
+            <div className="relative h-full flex items-center justify-center">
+              <img
+                src={`http://localhost:3001${image.image_url}`}
+                alt={image.alt_text || `Slide ${index + 1}`}
+                className="h-full w-auto max-w-full object-contain"
+                style={{
+                  height: '100%',
+                  width: 'auto',
+                }}
+              />
+              {/* Watermark Overlay */}
+              {watermarkSettings?.enable_watermark && watermarkSettings.watermark_text && (
+                <div style={getWatermarkPosition()}>
+                  {watermarkSettings.watermark_text}
+                </div>
+              )}
+            </div>
           </div>
         ))}
 
         {/* Pause Indicator */}
         {isPaused && (
-          <div className="absolute top-4 right-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded text-sm">
+          <div className="absolute top-4 right-4 bg-gray-800 bg-opacity-75 text-white px-3 py-1 rounded text-sm shadow-lg">
             Paused
           </div>
         )}
@@ -132,10 +225,10 @@ export default function Carousel() {
               e.stopPropagation();
               handleDotClick(index);
             }}
-            className={`transition-all duration-300 rounded-full ${
+            className={`transition-all duration-300 rounded-full border-2 ${
               index === currentIndex
-                ? 'w-8 h-3 bg-white'
-                : 'w-3 h-3 bg-white bg-opacity-50 hover:bg-opacity-75'
+                ? 'w-8 h-3 bg-blue-600 border-blue-600'
+                : 'w-3 h-3 bg-white border-gray-400 hover:border-blue-500'
             }`}
             aria-label={`Go to slide ${index + 1}`}
           />
@@ -143,7 +236,7 @@ export default function Carousel() {
       </div>
 
       {/* Image Counter */}
-      <div className="absolute top-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded text-sm">
+      <div className="absolute top-4 left-4 bg-gray-800 bg-opacity-75 text-white px-3 py-1 rounded text-sm shadow-lg">
         {currentIndex + 1} / {images.length}
       </div>
     </div>

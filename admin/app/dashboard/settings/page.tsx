@@ -35,6 +35,13 @@ interface Settings {
   smtp_password: string | null;
   smtp_from_email: string | null;
   smtp_from_name: string | null;
+  enable_watermark: boolean;
+  watermark_text: string;
+  watermark_position_horizontal: 'left' | 'center' | 'right';
+  watermark_position_vertical: 'top' | 'center' | 'bottom';
+  watermark_opacity: number;
+  watermark_color: string;
+  watermark_font_size: number;
 }
 
 interface Dealer {
@@ -48,16 +55,32 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [dealers, setDealers] = useState<Dealer[]>([]);
-  const [activeTab, setActiveTab] = useState<'general' | 'carousel' | 'footer' | 'features' | 'testimonials' | 'popup' | 'smtp'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'carousel' | 'footer' | 'features' | 'testimonials' | 'popup' | 'smtp' | 'watermark'>('general');
 
   useEffect(() => {
     fetchSettings();
     fetchDealers();
   }, []);
 
+  useEffect(() => {
+    if (settings) {
+      console.log('Settings state updated:', {
+        enable_watermark: settings.enable_watermark,
+        watermark_text: settings.watermark_text,
+      });
+    }
+  }, [settings]);
+
   const fetchSettings = async () => {
     try {
       const response = await api.get('/settings');
+      console.log('Fetched settings:', response.data.data);
+      console.log('Watermark settings:', {
+        enable_watermark: response.data.data.enable_watermark,
+        watermark_text: response.data.data.watermark_text,
+        watermark_position_horizontal: response.data.data.watermark_position_horizontal,
+        watermark_position_vertical: response.data.data.watermark_position_vertical,
+      });
       setSettings(response.data.data);
     } catch (error) {
       console.error('Failed to fetch settings:', error);
@@ -79,10 +102,24 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (!settings) return;
     
+    console.log('Saving settings:', settings);
+    console.log('Watermark fields being saved:', {
+      enable_watermark: settings.enable_watermark,
+      watermark_text: settings.watermark_text,
+      watermark_position_horizontal: settings.watermark_position_horizontal,
+      watermark_position_vertical: settings.watermark_position_vertical,
+      watermark_opacity: settings.watermark_opacity,
+      watermark_color: settings.watermark_color,
+      watermark_font_size: settings.watermark_font_size,
+    });
+    
     setSaving(true);
     try {
-      await api.put('/settings', settings);
+      const response = await api.put('/settings', settings);
+      console.log('Save response:', response.data);
       alert('Settings saved successfully!');
+      // Refetch to ensure we have latest data
+      await fetchSettings();
     } catch (error: any) {
       console.error('Failed to save settings:', error);
       alert(error.response?.data?.message || 'Failed to save settings');
@@ -226,6 +263,16 @@ export default function SettingsPage() {
             } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
           >
             SMTP & Enquiry
+          </button>
+          <button
+            onClick={() => setActiveTab('watermark')}
+            className={`${
+              activeTab === 'watermark'
+                ? 'border-blue-500 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
+          >
+            Watermark
           </button>
           <button
             onClick={() => setActiveTab('footer')}
@@ -676,6 +723,213 @@ export default function SettingsPage() {
                   </ul>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Watermark Tab */}
+        {activeTab === 'watermark' && (
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Image Watermark Configuration</h3>
+              <p className="text-sm text-gray-600 mb-6">
+                Add a text watermark to all product images displayed on your site. This helps protect your images and brand them with your business name.
+              </p>
+              
+              {/* Debug Info */}
+             {/*
+             } <div className="mb-4 p-3 bg-gray-100 rounded text-xs font-mono">
+                <div><strong>Debug Info:</strong></div>
+                <div>Enabled: {settings.enable_watermark ? 'Yes' : 'No'}</div>
+                <div>Text: {settings.watermark_text || '(empty)'}</div>
+                <div>Position: {settings.watermark_position_horizontal}/{settings.watermark_position_vertical}</div>
+                <div>Opacity: {settings.watermark_opacity}%</div>
+                <div>Color: {settings.watermark_color}</div>
+                <div>Font Size: {settings.watermark_font_size}px</div>
+              </div>
+              */}
+
+              {/* Enable Watermark */}
+              <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={settings.enable_watermark}
+                    onChange={(e) => setSettings({ ...settings, enable_watermark: e.target.checked })}
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  />
+                  <span className="ml-2 text-sm font-medium text-gray-700">
+                    Enable Watermark on All Images
+                  </span>
+                </label>
+                <p className="mt-1 text-sm text-gray-500 ml-6">
+                  When enabled, all product images will display a watermark overlay with your custom text
+                </p>
+              </div>
+
+              {settings.enable_watermark && (
+                <div className="space-y-6 border-t pt-6">
+                  {/* Watermark Text */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Watermark Text *
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.watermark_text}
+                      onChange={(e) => setSettings({ ...settings, watermark_text: e.target.value })}
+                      className="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="Jalaram Motors"
+                      required
+                    />
+                    <p className="mt-1 text-sm text-gray-500">
+                      The text that will appear as a watermark on all images
+                    </p>
+                  </div>
+
+                  {/* Position Settings */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Horizontal Position *
+                      </label>
+                      <select
+                        value={settings.watermark_position_horizontal}
+                        onChange={(e) => setSettings({ ...settings, watermark_position_horizontal: e.target.value as 'left' | 'center' | 'right' })}
+                        className="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                        <option value="right">Right</option>
+                      </select>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Where the watermark appears horizontally
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Vertical Position *
+                      </label>
+                      <select
+                        value={settings.watermark_position_vertical}
+                        onChange={(e) => setSettings({ ...settings, watermark_position_vertical: e.target.value as 'top' | 'center' | 'bottom' })}
+                        className="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        <option value="top">Top</option>
+                        <option value="center">Center</option>
+                        <option value="bottom">Bottom</option>
+                      </select>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Where the watermark appears vertically
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Appearance Settings */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Opacity (%)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={settings.watermark_opacity}
+                        onChange={(e) => setSettings({ ...settings, watermark_opacity: parseInt(e.target.value) || 50 })}
+                        className="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      />
+                      <p className="mt-1 text-sm text-gray-500">
+                        0 = invisible, 100 = fully visible
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Text Color
+                      </label>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="color"
+                          value={settings.watermark_color}
+                          onChange={(e) => setSettings({ ...settings, watermark_color: e.target.value })}
+                          className="h-10 w-20 border border-gray-300 rounded cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={settings.watermark_color}
+                          onChange={(e) => setSettings({ ...settings, watermark_color: e.target.value })}
+                          className="flex-1 border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                          placeholder="#ffffff"
+                        />
+                      </div>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Color of the watermark text
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Font Size (px)
+                      </label>
+                      <input
+                        type="number"
+                        min="8"
+                        max="72"
+                        value={settings.watermark_font_size}
+                        onChange={(e) => setSettings({ ...settings, watermark_font_size: parseInt(e.target.value) || 16 })}
+                        className="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      />
+                      <p className="mt-1 text-sm text-gray-500">
+                        Size of the watermark text
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Preview */}
+                  <div className="border-t pt-6">
+                    <h4 className="text-base font-medium text-gray-900 mb-4">Watermark Preview</h4>
+                    <div className="relative w-full h-64 bg-gray-200 rounded-lg overflow-hidden flex items-center justify-center">
+                      <div className="text-gray-400 text-sm">Sample Product Image</div>
+                      <div
+                        className="absolute pointer-events-none"
+                        style={{
+                          [settings.watermark_position_vertical === 'top' ? 'top' : settings.watermark_position_vertical === 'bottom' ? 'bottom' : 'top']: 
+                            settings.watermark_position_vertical === 'center' ? '50%' : '1rem',
+                          [settings.watermark_position_horizontal === 'left' ? 'left' : settings.watermark_position_horizontal === 'right' ? 'right' : 'left']: 
+                            settings.watermark_position_horizontal === 'center' ? '50%' : '1rem',
+                          transform: settings.watermark_position_vertical === 'center' || settings.watermark_position_horizontal === 'center' 
+                            ? 'translate(-50%, -50%)' 
+                            : settings.watermark_position_vertical === 'center' 
+                            ? 'translateY(-50%)' 
+                            : settings.watermark_position_horizontal === 'center' 
+                            ? 'translateX(-50%)' 
+                            : 'none',
+                          color: settings.watermark_color,
+                          opacity: settings.watermark_opacity / 100,
+                          fontSize: `${settings.watermark_font_size}px`,
+                          fontWeight: 'bold',
+                          textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
+                        }}
+                      >
+                        {settings.watermark_text || 'Watermark Text'}
+                      </div>
+                    </div>
+                    <p className="mt-2 text-sm text-gray-500">
+                      This preview shows how the watermark will appear on your product images
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {!settings.enable_watermark && (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-4">
+                  <p className="text-sm text-gray-600">
+                    Enable watermark to configure text, position, and appearance settings.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         )}

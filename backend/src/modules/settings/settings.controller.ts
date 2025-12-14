@@ -55,6 +55,13 @@ export const settingsController = {
         'smtp_password',
         'smtp_from_email',
         'smtp_from_name',
+        'enable_watermark',
+        'watermark_text',
+        'watermark_position_horizontal',
+        'watermark_position_vertical',
+        'watermark_opacity',
+        'watermark_color',
+        'watermark_font_size',
       ];
       
       const filteredUpdates: any = {};

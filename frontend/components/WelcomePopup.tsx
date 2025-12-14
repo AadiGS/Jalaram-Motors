@@ -6,6 +6,7 @@ import confetti from 'canvas-confetti';
 import axios from 'axios';
 
 const SESSION_KEY = 'welcome_popup_shown';
+const INIT_CHECK_KEY = 'welcome_init_checked';
 
 export default function WelcomePopup() {
   const [mounted, setMounted] = useState(false);
@@ -16,6 +17,26 @@ export default function WelcomePopup() {
 
   useEffect(() => {
     setMounted(true);
+    
+    // Only check for hard refresh on the very first initialization
+    if (typeof window !== 'undefined') {
+      const alreadyChecked = sessionStorage.getItem(INIT_CHECK_KEY);
+      
+      if (!alreadyChecked) {
+        // First time checking in this session
+        sessionStorage.setItem(INIT_CHECK_KEY, 'true');
+        
+        const navigationEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+        if (navigationEntries.length > 0) {
+          const navigationType = navigationEntries[0].type;
+          // If it's a reload (F5/Ctrl+R), clear the popup shown flag
+          if (navigationType === 'reload') {
+            sessionStorage.removeItem(SESSION_KEY);
+            console.log('Hard refresh detected - Welcome popup will show');
+          }
+        }
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -28,6 +49,7 @@ export default function WelcomePopup() {
     // Check if already shown in this session
     const hasShown = sessionStorage.getItem(SESSION_KEY);
     if (hasShown) {
+      console.log('Welcome popup already shown this session');
       return;
     }
 
@@ -41,7 +63,7 @@ export default function WelcomePopup() {
         setIsEnabled(true);
         setIsOpen(true);
         
-        // Mark as shown
+        // Mark as shown for this session
         sessionStorage.setItem(SESSION_KEY, 'true');
         
         // Trigger confetti after a short delay

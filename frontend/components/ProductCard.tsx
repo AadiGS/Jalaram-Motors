@@ -6,6 +6,7 @@ import { Package, Heart, Send } from 'lucide-react';
 import axios from 'axios';
 import { isProductLiked, toggleProductLike } from '@/lib/productLikes';
 import EnquiryModal from './EnquiryModal';
+import WatermarkedImage from './WatermarkedImage';
 
 interface ProductAttribute {
   id: string;
@@ -31,7 +32,8 @@ interface ActiveFlag {
 interface Product {
   id: string;
   title: string;
-  price: number | null;
+  price: string | null;
+  discounted_price?: string | null;
   short_description: string | null;
   category_name: string;
   dealer_name: string;
@@ -70,26 +72,29 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
     if (isUpdating) return;
     
     setIsUpdating(true);
+    let isMounted = true;
     
     try {
       const newLikedState = toggleProductLike(product.id);
-      setLiked(newLikedState);
+      if (isMounted) setLiked(newLikedState);
       
       // Call API to update backend count
       if (newLikedState) {
         const response = await axios.post(`http://localhost:3001/api/products/${product.id}/like`);
-        setLikeCount(response.data.data.likes_count);
+        if (isMounted) setLikeCount(response.data.data.likes_count);
       } else {
         const response = await axios.post(`http://localhost:3001/api/products/${product.id}/unlike`);
-        setLikeCount(response.data.data.likes_count);
+        if (isMounted) setLikeCount(response.data.data.likes_count);
       }
     } catch (error) {
       console.error('Failed to update like:', error);
       // Revert on error
-      toggleProductLike(product.id);
-      setLiked(!liked);
+      if (isMounted) {
+        toggleProductLike(product.id);
+        setLiked(!liked);
+      }
     } finally {
-      setIsUpdating(false);
+      if (isMounted) setIsUpdating(false);
     }
   };
 
@@ -108,15 +113,12 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
       <div className="relative h-48 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center overflow-hidden">
         {product.default_media?.file_path ? (
           product.default_media.file_type === 'image' ? (
-            <img
+            <WatermarkedImage
               src={`http://localhost:3001${product.default_media.file_path.startsWith('/') ? '' : '/'}${product.default_media.file_path}`}
               alt={product.title}
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.style.display = 'none';
-                target.parentElement!.innerHTML = '<svg class="h-16 w-16 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>';
-              }}
+              fill
+              className="w-full h-full"
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />
           ) : (
             <video
@@ -206,9 +208,25 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
         <div className="flex items-center justify-between">
           <div>
             {product.price && (
-              <p className="text-xl font-bold text-gray-900">
-                ₹{product.price.toLocaleString('en-IN')}
-              </p>
+              <div className="flex flex-col">
+                {/* Show strikethrough price if discounted price exists and is different */}
+                {product.discounted_price && 
+                 product.discounted_price.trim() !== '' && 
+                 product.discounted_price !== product.price ? (
+                  <>
+                    <p className="text-sm text-gray-500 line-through">
+                      {isNaN(Number(product.price)) ? product.price : `₹${Number(product.price).toLocaleString('en-IN')}`}
+                    </p>
+                    <p className="text-xl font-bold text-green-600">
+                      {isNaN(Number(product.discounted_price)) ? product.discounted_price : `₹${Number(product.discounted_price).toLocaleString('en-IN')}`}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xl font-bold text-gray-900">
+                    {isNaN(Number(product.price)) ? product.price : `₹${Number(product.price).toLocaleString('en-IN')}`}
+                  </p>
+                )}
+              </div>
             )}
           </div>
           

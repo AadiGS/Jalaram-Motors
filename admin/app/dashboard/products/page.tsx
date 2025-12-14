@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Package, Search, ArrowUpDown, ArrowUp, ArrowDown, X } from 'lucide-react';
 import api from '@/lib/api';
 import Link from 'next/link';
+import WatermarkedImage from '@/components/WatermarkedImage';
 
 interface Product {
   id: string;
@@ -439,11 +440,15 @@ export default function ProductsPage() {
                   <tr key={product.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4">
                       {product.default_media ? (
-                        <img
-                          src={`http://localhost:3001${product.default_media.file_path}`}
-                          alt={product.title}
-                          className="h-16 w-16 object-cover rounded"
-                        />
+                        <div className="relative h-16 w-16 rounded overflow-hidden">
+                          <WatermarkedImage
+                            src={`http://localhost:3001${product.default_media.file_path}`}
+                            alt={product.title}
+                            fill
+                            className="h-16 w-16"
+                            sizes="64px"
+                          />
+                        </div>
                       ) : (
                         <div className="h-16 w-16 bg-gray-200 rounded flex items-center justify-center text-gray-400 text-xs">
                           No Image

@@ -12,11 +12,15 @@ import {
   Calendar,
   Send,
   Heart,
+  ChevronLeft,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import api from '@/lib/api';
 import axios from 'axios';
 import { isProductLiked, toggleProductLike } from '@/lib/productLikes';
 import EnquiryModal from '@/components/EnquiryModal';
+import WatermarkedImage from '@/components/WatermarkedImage';
 
 interface ProductAttribute {
   id: string;
@@ -54,7 +58,8 @@ interface ActiveFlag {
 interface Product {
   id: string;
   title: string;
-  price: number | null;
+  price: string | null;
+  discounted_price?: string | null;
   short_description: string | null;
   long_description: string | null;
   category_name: string;
@@ -93,12 +98,38 @@ export default function ProductDetailsPage() {
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [isUpdatingLike, setIsUpdatingLike] = useState(false);
+  const [showImagePopup, setShowImagePopup] = useState(false);
 
   useEffect(() => {
-    if (params.id) {
-      fetchProduct();
-      fetchSettings();
-    }
+    let isMounted = true;
+
+    const fetchData = async () => {
+      if (params.id) {
+        try {
+          const [productRes, settingsRes] = await Promise.all([
+            api.get(`/products/${params.id}`),
+            axios.get('http://localhost:3001/api/settings')
+          ]);
+          
+          if (isMounted) {
+            setProduct(productRes.data.data);
+            setSettings(settingsRes.data.data);
+          }
+        } catch (error) {
+          console.error('Failed to fetch data:', error);
+        } finally {
+          if (isMounted) {
+            setLoading(false);
+          }
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      isMounted = false;
+    };
   }, [params.id]);
 
   useEffect(() => {
@@ -108,26 +139,63 @@ export default function ProductDetailsPage() {
     }
   }, [product]);
 
-  const fetchProduct = async () => {
-    try {
-      const response = await api.get(`/products/${params.id}`);
-      setProduct(response.data.data);
-    } catch (error) {
-      console.error('Failed to fetch product:', error);
-    } finally {
-      setLoading(false);
+  const handlePreviousImage = () => {
+    if (!product?.media || product.media.length === 0) return;
+    setSelectedMediaIndex((prev) => 
+      prev === 0 ? product.media!.length - 1 : prev - 1
+    );
+  };
+
+  const handleNextImage = () => {
+    if (!product?.media || product.media.length === 0) return;
+    setSelectedMediaIndex((prev) => 
+      prev === product.media!.length - 1 ? 0 : prev + 1
+    );
+  };
+
+  const handleImageClick = () => {
+    if (product?.media && product.media.length > 0 && product.media[selectedMediaIndex].file_type === 'image') {
+      setShowImagePopup(true);
     }
   };
 
-  const fetchSettings = async () => {
-    try {
-      const response = await axios.get('http://localhost:3001/api/settings');
-      console.log('Product Detail - Settings fetched:', response.data.data);
-      setSettings(response.data.data);
-    } catch (error) {
-      console.error('Failed to fetch settings:', error);
-    }
+  const closePopup = () => {
+    setShowImagePopup(false);
   };
+
+  // Keyboard navigation for popup
+  useEffect(() => {
+    if (!showImagePopup) return;
+
+    let isMounted = true;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isMounted) return;
+      
+      if (e.key === 'Escape') {
+        closePopup();
+      } else if (e.key === 'ArrowLeft') {
+        handlePreviousImage();
+      } else if (e.key === 'ArrowRight') {
+        handleNextImage();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    
+    // Prevent body scroll when popup is open
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+    }
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('keydown', handleKeyDown);
+      if (typeof document !== 'undefined') {
+        document.body.style.overflow = 'unset';
+      }
+    };
+  }, [showImagePopup, selectedMediaIndex]);
 
   const handleLikeClick = async () => {
     if (isUpdatingLike || !product) return;
@@ -211,30 +279,66 @@ export default function ProductDetailsPage() {
             {/* Product Media Gallery */}
             <div className="space-y-4">
               {/* Main Media Display */}
-              <div className="relative aspect-square bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center overflow-hidden">
+              <div 
+                className="relative aspect-square bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center overflow-hidden cursor-pointer"
+                onClick={handleImageClick}
+              >
                 {product.media && product.media.length > 0 ? (
                   product.media[selectedMediaIndex].file_type === 'image' ? (
-                    <img
+                    <WatermarkedImage
                       src={`http://localhost:3001${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
                       alt={product.title}
-                      className="w-full h-full object-cover"
+                      fill
+                      className="w-full h-full"
+                      sizes="(max-width: 1024px) 100vw, 50vw"
+                      priority
                     />
                   ) : (
                     <video
                       src={`http://localhost:3001${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
                       controls
                       className="w-full h-full object-cover"
+                      onClick={(e) => e.stopPropagation()}
                     />
                   )
                 ) : (
                   <Package className="h-32 w-32 text-gray-400" />
                 )}
                 
+                {/* Navigation Arrows */}
+                {product.media && product.media.length > 1 && (
+                  <>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePreviousImage();
+                      }}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full shadow-lg transition-all z-10"
+                      aria-label="Previous image"
+                    >
+                      <ChevronLeft className="h-6 w-6 text-gray-800" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleNextImage();
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full shadow-lg transition-all z-10"
+                      aria-label="Next image"
+                    >
+                      <ChevronRight className="h-6 w-6 text-gray-800" />
+                    </button>
+                  </>
+                )}
+                
                 {/* Like Button */}
                 {settings?.enable_product_likes && (
                   <button
-                    onClick={handleLikeClick}
-                    className={`absolute top-4 right-4 p-3 rounded-full shadow-lg transition-all ${
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleLikeClick();
+                    }}
+                    className={`absolute top-4 right-4 p-3 rounded-full shadow-lg transition-all z-10 ${
                       liked
                         ? 'bg-red-500 text-white hover:bg-red-600'
                         : 'bg-white text-gray-600 hover:bg-gray-100'
@@ -256,17 +360,19 @@ export default function ProductDetailsPage() {
                     <button
                       key={media.id}
                       onClick={() => setSelectedMediaIndex(index)}
-                      className={`aspect-square rounded-lg overflow-hidden border-2 transition-all ${
+                      className={`aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
                         selectedMediaIndex === index
                           ? 'border-blue-500 ring-2 ring-blue-200'
-                          : 'border-gray-200 hover:border-gray-300'
+                          : 'border-gray-200'
                       }`}
                     >
                       {media.file_type === 'image' ? (
-                        <img
+                        <WatermarkedImage
                           src={`http://localhost:3001${media.file_path.startsWith('/') ? '' : '/'}${media.file_path}`}
                           alt={`${product.title} - ${index + 1}`}
-                          className="w-full h-full object-cover"
+                          fill
+                          className="w-full h-full"
+                          sizes="(max-width: 768px) 25vw, 15vw"
                         />
                       ) : (
                         <video
@@ -317,9 +423,23 @@ export default function ProductDetailsPage() {
 
               {product.price && (
                 <div className="mb-6">
-                  <p className="text-4xl font-bold text-gray-900">
-                    ₹{product.price.toLocaleString('en-IN')}
-                  </p>
+                  {/* Show strikethrough price if discounted price exists and is different */}
+                  {product.discounted_price && 
+                   product.discounted_price.trim() !== '' && 
+                   product.discounted_price !== product.price ? (
+                    <div className="flex flex-col">
+                      <p className="text-2xl text-gray-500 line-through">
+                        {isNaN(Number(product.price)) ? product.price : `₹${Number(product.price).toLocaleString('en-IN')}`}
+                      </p>
+                      <p className="text-4xl font-bold text-green-600">
+                        {isNaN(Number(product.discounted_price)) ? product.discounted_price : `₹${Number(product.discounted_price).toLocaleString('en-IN')}`}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-4xl font-bold text-gray-900">
+                      {isNaN(Number(product.price)) ? product.price : `₹${Number(product.price).toLocaleString('en-IN')}`}
+                    </p>
+                  )}
                   {/* Like Count */}
                   {settings?.enable_product_likes && likeCount > 0 && (
                     <div className="flex items-center mt-2 text-gray-600">
@@ -490,6 +610,87 @@ export default function ProductDetailsPage() {
           )}
         </div>
       </div>
+
+      {/* Image Popup Modal */}
+      {showImagePopup && product.media && product.media.length > 0 && (
+        <div 
+          className="fixed inset-0 z-50 bg-black bg-opacity-95 flex items-center justify-center p-4"
+          onClick={closePopup}
+        >
+          <div className="relative w-[90vw] h-[90vh] flex items-center justify-center">
+            {/* Close Button */}
+            <button
+              onClick={closePopup}
+              className="absolute top-4 right-4 p-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-full text-white transition-all z-20"
+              aria-label="Close"
+            >
+              <X className="h-8 w-8" />
+            </button>
+
+            {/* Image Counter */}
+            <div className="absolute top-4 left-4 px-4 py-2 bg-black bg-opacity-50 rounded-full text-white z-20">
+              {selectedMediaIndex + 1} / {product.media.length}
+            </div>
+
+            {/* Previous Button */}
+            {product.media.length > 1 && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePreviousImage();
+                }}
+                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white bg-opacity-20 hover:bg-opacity-40 rounded-full text-white transition-all z-20"
+                aria-label="Previous image"
+              >
+                <ChevronLeft className="h-10 w-10" />
+              </button>
+            )}
+
+            {/* Image Display */}
+            <div 
+              className="relative w-full h-full flex items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {product.media[selectedMediaIndex].file_type === 'image' ? (
+                <WatermarkedImage
+                  src={`http://localhost:3001${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
+                  alt={product.title}
+                  fill
+                  className="w-full h-full"
+                  style={{ objectFit: 'contain' }}
+                  sizes="90vw"
+                  priority
+                />
+              ) : (
+                <video
+                  src={`http://localhost:3001${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
+                  controls
+                  className="max-w-full max-h-full"
+                />
+              )}
+            </div>
+
+            {/* Next Button */}
+            {product.media.length > 1 && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleNextImage();
+                }}
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white bg-opacity-20 hover:bg-opacity-40 rounded-full text-white transition-all z-20"
+                aria-label="Next image"
+              >
+                <ChevronRight className="h-10 w-10" />
+              </button>
+            )}
+
+            {/* Keyboard hint */}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black bg-opacity-50 rounded-full text-white text-sm z-20">
+              Use ← → arrow keys or click arrows to navigate
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Enquiry Modal */}
       <EnquiryModal

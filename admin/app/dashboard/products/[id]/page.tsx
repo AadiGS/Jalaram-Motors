@@ -194,8 +194,8 @@ export default function EditProductPage() {
       const productData = {
         ...formData,
         mrp: formData.mrp ? parseFloat(formData.mrp) : null,
-        price: formData.price ? parseFloat(formData.price) : null,
-        discounted_price: formData.discounted_price ? parseFloat(formData.discounted_price) : null,
+        price: formData.price || null, // Keep as string for alphanumeric support
+        discounted_price: formData.discounted_price || null, // Keep as string for alphanumeric support
         quantity: formData.quantity ? parseInt(formData.quantity, 10) : null,
         attributes,
       };
@@ -327,13 +327,15 @@ export default function EditProductPage() {
                 Price (₹)
               </label>
               <input
-                type="number"
-                step="0.01"
+                type="text"
                 value={formData.price}
                 onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                 className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Selling Price"
+                placeholder="e.g., 25000 or Contact for Price"
               />
+              <p className="mt-1 text-xs text-gray-500">
+                💡 <strong>Tip:</strong> You can enter numeric values (e.g., 25000) or text (e.g., "Contact for Price", "POA", "Call for Quote")
+              </p>
             </div>
 
             <div>
@@ -341,13 +343,15 @@ export default function EditProductPage() {
                 Discounted Price (₹)
               </label>
               <input
-                type="number"
-                step="0.01"
+                type="text"
                 value={formData.discounted_price}
                 onChange={(e) => setFormData({ ...formData, discounted_price: e.target.value })}
                 className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Sale/Offer Price"
+                placeholder="e.g., 20000 or Best Offer"
               />
+              <p className="mt-1 text-xs text-gray-500">
+                💡 <strong>Tip:</strong> If discounted price is different from price, it will be shown with strikethrough on original price
+              </p>
             </div>
           </div>
         </div>

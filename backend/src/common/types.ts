@@ -175,8 +175,8 @@ export interface Product {
   long_description?: string;
   base_price?: number;
   mrp?: number; // Maximum Retail Price
-  price?: number; // Selling Price
-  discounted_price?: number; // Sale/Offer Price
+  price?: string; // Selling Price (can be alphanumeric like "Contact for Price")
+  discounted_price?: string; // Sale/Offer Price (can be alphanumeric)
   currency: string;
   inventory_type: InventoryType;
   total_quantity?: number;

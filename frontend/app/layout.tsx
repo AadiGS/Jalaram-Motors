@@ -24,6 +24,12 @@ export const metadata: Metadata = {
     locale: "en_IN",
     siteName: "Car Dealer Gujarat",
   },
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico' },
+    ],
+  },
 };
 
 export default function RootLayout({

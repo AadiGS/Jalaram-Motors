@@ -30,6 +30,13 @@ export interface Settings {
   smtp_password: string | null;
   smtp_from_email: string | null;
   smtp_from_name: string | null;
+  enable_watermark: boolean;
+  watermark_text: string;
+  watermark_position_horizontal: 'left' | 'center' | 'right';
+  watermark_position_vertical: 'top' | 'center' | 'bottom';
+  watermark_opacity: number;
+  watermark_color: string;
+  watermark_font_size: number;
   created_at: string;
   updated_at: string;
 }
@@ -57,6 +64,13 @@ export const settingsService = {
           enable_enquiry: false,
           smtp_port: 587,
           smtp_secure: true,
+          enable_watermark: false,
+          watermark_text: 'Jalaram Motors',
+          watermark_position_horizontal: 'right',
+          watermark_position_vertical: 'bottom',
+          watermark_opacity: 50,
+          watermark_color: '#ffffff',
+          watermark_font_size: 16,
         }).returning('*');
         
         return newSettings;

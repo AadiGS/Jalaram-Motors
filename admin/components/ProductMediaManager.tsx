@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Upload, X, Star, Eye, EyeOff, GripVertical } from 'lucide-react';
 import api from '@/lib/api';
+import WatermarkedImage from './WatermarkedImage';
 
 interface Media {
   id: string;
@@ -194,12 +195,14 @@ export default function ProductMediaManager({ productId }: Props) {
               } ${!item.active ? 'opacity-50' : ''}`}
             >
               {/* Media Preview */}
-              <div className="aspect-square bg-gray-100">
+              <div className="aspect-square bg-gray-100 relative">
                 {item.file_type === 'image' ? (
-                  <img
+                  <WatermarkedImage
                     src={getMediaUrl(item.file_path)}
                     alt={item.file_name}
-                    className="w-full h-full object-cover"
+                    fill
+                    className="w-full h-full"
+                    sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   />
                 ) : (
                   <video
