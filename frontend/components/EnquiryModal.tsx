@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { X, Send, Mail, Phone, User, MessageSquare } from 'lucide-react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 
 interface EnquiryModalProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export default function EnquiryModal({ isOpen, onClose, productId, productName }
     setError('');
 
     try {
-      await axios.post('http://localhost:3001/api/enquiries', {
+      await axios.post(`${getApiUrl()}/enquiries`, {
         product_id: productId,
         ...formData,
       });

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 import { Mail, Phone, Globe, MapPin } from 'lucide-react';
 
 interface Settings {
@@ -35,12 +36,12 @@ export default function Footer({ selectedDealerId }: { selectedDealerId?: string
 
   const fetchFooterData = async () => {
     try {
-      const settingsRes = await axios.get('http://localhost:3001/api/settings');
+      const settingsRes = await axios.get(`${getApiUrl()}/settings`);
       setSettings(settingsRes.data.data);
 
       // Fetch dealer info if selected
       if (selectedDealerId) {
-        const dealerRes = await axios.get(`http://localhost:3001/api/dealers/${selectedDealerId}`);
+        const dealerRes = await axios.get(`${getApiUrl()}/dealers/${selectedDealerId}`);
         setDealer(dealerRes.data.data);
       }
     } catch (error) {
@@ -130,7 +131,7 @@ export default function Footer({ selectedDealerId }: { selectedDealerId?: string
                   {settings.site_provider_logo_url && (
                     <div className="flex-shrink-0">
                       <img
-                        src={`http://localhost:3001${settings.site_provider_logo_url}`}
+                        src={`${getBaseUrl()}${settings.site_provider_logo_url}`}
                         alt={settings.site_provider_name}
                         className="h-20 w-20 object-contain"
                       />

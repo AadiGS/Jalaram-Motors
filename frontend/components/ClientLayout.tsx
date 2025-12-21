@@ -2,11 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 import Head from 'next/head';
 import ErrorBoundary from './ErrorBoundary';
+import { prefetchWatermarkSettings } from '@/lib/settingsCache';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<any>(null);
+
+  useEffect(() => {
+    // Prefetch watermark settings immediately for fast component rendering
+    prefetchWatermarkSettings();
+  }, []);
 
   useEffect(() => {
     // Suppress removeChild errors globally
@@ -33,7 +40,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     // Fetch site settings for dynamic title
     const fetchSettings = async () => {
       try {
-        const response = await axios.get('http://localhost:3001/api/settings');
+        const response = await axios.get(`${getApiUrl()}/settings`);
         const settingsData = response.data.data;
         
         if (!isMounted) return;

@@ -121,22 +121,28 @@ export default function NewProductPage() {
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault();    
+    // Validate required attributes BEFORE setting loading state
+    const requiredAttributes = attributeHierarchy.flatMap(level => 
+      level.attributes.filter(attr => attr.is_required)
+    );
+    
+    const missingAttributes: string[] = [];
+    for (const attr of requiredAttributes) {
+      if (!attributeValues[attr.id] || attributeValues[attr.id].trim() === '') {
+        missingAttributes.push(attr.name);
+      }
+    }    
+    if (missingAttributes.length > 0) {
+      alert(`⚠️ Please fill in the following required fields:\n\n${missingAttributes.map(name => `• ${name}`).join('\n')}`);
+      // Scroll to attributes section
+      document.getElementById('category-attributes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    
     setLoading(true);
 
     try {
-      // Validate required attributes
-      const requiredAttributes = attributeHierarchy.flatMap(level => 
-        level.attributes.filter(attr => attr.is_required)
-      );
-      
-      for (const attr of requiredAttributes) {
-        if (!attributeValues[attr.id] || attributeValues[attr.id].trim() === '') {
-          alert(`Please fill in required attribute: ${attr.name}`);
-          setLoading(false);
-          return;
-        }
-      }
 
       // Prepare attributes array
       const attributes = Object.entries(attributeValues)
@@ -158,7 +164,6 @@ export default function NewProductPage() {
 
       const response = await api.post('/products', productData);
       const productId = response.data.data.id;
-
       // Assign showrooms if selected
       if (selectedShowrooms.length > 0) {
         await api.post(`/products/${productId}/showrooms`, {
@@ -166,9 +171,8 @@ export default function NewProductPage() {
         });
       }
 
-      router.push('/dashboard/products');
-    } catch (error: any) {
-      alert(error.response?.data?.message || 'Failed to create product');
+      // Redirect to media & tags page (step 2)      router.push(`/dashboard/products/${productId}/media-tags`);
+    } catch (error: any) {      alert(error.response?.data?.message || 'Failed to create product');
       setLoading(false);
     }
   };
@@ -197,6 +201,32 @@ export default function NewProductPage() {
         </Link>
         <h1 className="text-3xl font-bold text-gray-900">Add New Product</h1>
         <p className="mt-2 text-gray-600">Create a new product in your catalog</p>
+      </div>
+
+      {/* Step Indicator */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-5 mb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-8">
+            <div className="flex items-center">
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white font-semibold text-sm">
+                1
+              </div>
+              <span className="ml-3 text-sm font-medium text-blue-900">Basic Info</span>
+            </div>
+            <svg className="h-5 w-5 text-blue-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+            <div className="flex items-center">
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-300 text-gray-600 font-semibold text-sm">
+                2
+              </div>
+              <span className="ml-3 text-sm font-medium text-gray-500">Photos & Tags</span>
+            </div>
+          </div>
+          <div className="text-xs text-blue-700 bg-blue-100 px-3 py-1 rounded-full">
+            Step 1 of 2
+          </div>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -363,7 +393,7 @@ export default function NewProductPage() {
 
         {/* Category Attributes */}
         {attributeHierarchy.length > 0 && (
-          <div className="bg-white shadow rounded-lg p-6">
+          <div id="category-attributes" className="bg-white shadow rounded-lg p-6">
             <h2 className="text-lg font-medium text-gray-900 mb-4">
               Product Specifications
             </h2>
@@ -601,9 +631,14 @@ export default function NewProductPage() {
           <button
             type="submit"
             disabled={loading}
-            className="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-6 py-3 border border-transparent rounded-md text-base font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
           >
-            {loading ? 'Creating...' : 'Create Product'}
+            {loading ? 'Saving...' : 'Next: Add Photos & Tags'}
+            {!loading && (
+              <svg className="ml-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            )}
           </button>
         </div>
       </form>

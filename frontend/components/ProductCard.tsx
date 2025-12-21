@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Package, Heart, Send } from 'lucide-react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 import { isProductLiked, toggleProductLike } from '@/lib/productLikes';
 import EnquiryModal from './EnquiryModal';
 import WatermarkedImage from './WatermarkedImage';
@@ -62,7 +63,6 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
 
   useEffect(() => {
     setLiked(isProductLiked(product.id));
-    console.log('ProductCard - likesEnabled:', likesEnabled, 'product:', product.title);
   }, [product.id, likesEnabled]);
 
   const handleLikeClick = async (e: React.MouseEvent) => {
@@ -80,10 +80,10 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
       
       // Call API to update backend count
       if (newLikedState) {
-        const response = await axios.post(`http://localhost:3001/api/products/${product.id}/like`);
+        const response = await axios.post(`${getApiUrl()}/products/${product.id}/like`);
         if (isMounted) setLikeCount(response.data.data.likes_count);
       } else {
-        const response = await axios.post(`http://localhost:3001/api/products/${product.id}/unlike`);
+        const response = await axios.post(`${getApiUrl()}/products/${product.id}/unlike`);
         if (isMounted) setLikeCount(response.data.data.likes_count);
       }
     } catch (error) {
@@ -114,7 +114,7 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
         {product.default_media?.file_path ? (
           product.default_media.file_type === 'image' ? (
             <WatermarkedImage
-              src={`http://localhost:3001${product.default_media.file_path.startsWith('/') ? '' : '/'}${product.default_media.file_path}`}
+              src={`${getBaseUrl()}${product.default_media.file_path.startsWith('/') ? '' : '/'}${product.default_media.file_path}`}
               alt={product.title}
               fill
               className="w-full h-full"
@@ -122,7 +122,7 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
             />
           ) : (
             <video
-              src={`http://localhost:3001${product.default_media.file_path.startsWith('/') ? '' : '/'}${product.default_media.file_path}`}
+              src={`${getBaseUrl()}${product.default_media.file_path.startsWith('/') ? '' : '/'}${product.default_media.file_path}`}
               className="w-full h-full object-cover"
               muted
             />

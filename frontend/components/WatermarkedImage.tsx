@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, memo } from 'react';
 import Image from 'next/image';
+import { getWatermarkSettings } from '@/lib/settingsCache';
 
 interface WatermarkSettings {
   enable_watermark: boolean;
@@ -45,29 +46,18 @@ const WatermarkedImage = memo(function WatermarkedImage({
   useEffect(() => {
     mountedRef.current = true;
 
-    // Fetch watermark settings from API
-    const fetchWatermarkSettings = async () => {
+    // Fetch watermark settings from cache (much faster!)
+    const loadSettings = async () => {
       try {
-        const response = await fetch('http://localhost:3001/api/settings');
-        const data = await response.json();
+        const settings = await getWatermarkSettings();
         
-        if (!mountedRef.current) return;
-        
-        if (data.success && data.data) {
-          setWatermarkSettings({
-            enable_watermark: data.data.enable_watermark,
-            watermark_text: data.data.watermark_text,
-            watermark_position_horizontal: data.data.watermark_position_horizontal,
-            watermark_position_vertical: data.data.watermark_position_vertical,
-            watermark_opacity: data.data.watermark_opacity,
-            watermark_color: data.data.watermark_color,
-            watermark_font_size: data.data.watermark_font_size,
-          });
+        if (!mountedRef.current) return;        
+        if (settings) {
+          setWatermarkSettings(settings);
         }
       } catch (error) {
         if (mountedRef.current) {
-          console.error('Failed to fetch watermark settings:', error);
-          setHasError(true);
+          console.error('Failed to load watermark settings:', error);          setHasError(true);
         }
       } finally {
         if (mountedRef.current) {
@@ -76,7 +66,7 @@ const WatermarkedImage = memo(function WatermarkedImage({
       }
     };
 
-    fetchWatermarkSettings();
+    loadSettings();
 
     return () => {
       mountedRef.current = false;

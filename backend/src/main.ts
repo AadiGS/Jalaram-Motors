@@ -16,9 +16,13 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
   contentSecurityPolicy: false, // Disable CSP for now to allow images
 }));
+
+// CORS configuration - allow all origins in development for network access
 app.use(cors({
-  origin: appConfig.cors.origins,
-  credentials: appConfig.cors.credentials,
+  origin: appConfig.nodeEnv === 'development' ? true : appConfig.cors.origins, // Allow all origins in dev
+  credentials: true, // Always allow credentials for auth
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 // Body parsing middleware
@@ -79,11 +83,14 @@ async function startServer() {
 
     // Start server
     const PORT = appConfig.port;
-    app.listen(PORT, () => {
-      logger.info(`🚀 Server running on port ${PORT}`);
+    const HOST = appConfig.nodeEnv === 'production' ? '0.0.0.0' : '0.0.0.0'; // Listen on all interfaces
+    
+    app.listen(PORT, HOST, () => {
+      logger.info(`🚀 Server running on ${HOST}:${PORT}`);
       logger.info(`📝 Environment: ${appConfig.nodeEnv}`);
       logger.info(`🔗 API URL: ${appConfig.apiUrl}`);
       logger.info(`🏥 Health check: ${appConfig.apiUrl}/health`);
+      logger.info(`🌐 Network access: Server is accessible from other devices on the network`);
     });
   } catch (error) {
     logger.error('Failed to start server:', error);

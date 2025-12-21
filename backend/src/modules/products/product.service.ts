@@ -93,6 +93,7 @@ export const productService = {
     page?: number;
     limit?: number;
     excludeInactiveCategories?: boolean; // New filter for public routes
+    attributeFilters?: Record<string, string>; // Dynamic attribute filters (slug => value)
     // New filters for admin panel
     title?: string;
     sku?: string;
@@ -207,6 +208,38 @@ export const productService = {
 
       if (filters?.inventory_type) {
         query = query.where('products.inventory_type', 'ilike', `%${filters.inventory_type}%`);
+      }
+
+      // Attribute filters (dynamic based on category attributes)
+      if (filters?.attributeFilters && Object.keys(filters.attributeFilters).length > 0) {
+        // Get attribute IDs for the given slugs
+        const slugs = Object.keys(filters.attributeFilters);
+        const attributes = await db('category_attributes')
+          .select('id', 'slug')
+          .whereIn('slug', slugs);
+        
+        // For each attribute filter, find products that have matching values
+        for (const slug of slugs) {
+          const filterValue = filters.attributeFilters[slug];
+          const attribute = attributes.find(attr => attr.slug === slug);
+          
+          if (attribute) {
+            // Get product IDs that have this attribute with the specified value
+            const matchingProductIds = await db('product_attributes')
+              .select('product_id')
+              .where('attribute_id', attribute.id)
+              .where('value', filterValue)
+              .pluck('product_id');
+            
+            // Filter products to only include those with this attribute value
+            if (matchingProductIds.length > 0) {
+              query = query.whereIn('products.id', matchingProductIds);
+            } else {
+              // If no products match this filter, return empty result
+              query = query.where('products.id', null);
+            }
+          }
+        }
       }
 
       // For count query, we need to use a simpler select to avoid GROUP BY issues
@@ -481,13 +514,43 @@ export const productService = {
 
   async deleteProduct(id: string): Promise<void> {
     try {
+      // First, get the product details
+      const product = await db('products')
+        .select('products.*', 'categories.name as category_name')
+        .leftJoin('categories', 'products.category_id', 'categories.id')
+        .where('products.id', id)
+        .first();
+
+      if (!product) {
+        throw new Error('Product not found');
+      }
+
+      // Store product metadata in all enquiries for this product
+      await db('enquiries')
+        .where('product_id', id)
+        .update({
+          product_meta: JSON.stringify({
+            title: product.title,
+            sku: product.sku,
+            price: product.price,
+            discounted_price: product.discounted_price,
+            category_name: product.category_name,
+            deleted_at: new Date().toISOString(),
+          }),
+        });
+
+      // Delete physical media files from disk
+      const { productMediaService } = require('./product-media.service');
+      await productMediaService.deleteProductMedia(id);
+
+      // Delete the product (CASCADE will handle related records)
       const deleted = await db('products').where('id', id).del();
 
       if (!deleted) {
         throw new Error('Product not found');
       }
 
-      logger.info(`Product deleted: ${id}`);
+      logger.info(`Product deleted: ${id}, enquiries updated with product metadata, media files removed`);
     } catch (error: any) {
       logger.error('Error deleting product:', error);
       throw new Error('Failed to delete product');

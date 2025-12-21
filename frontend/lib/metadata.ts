@@ -1,11 +1,12 @@
 import { Metadata } from 'next';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 
 export async function generateSEOMetadata(): Promise<Metadata> {
   try {
     const [settingsRes, dealersRes] = await Promise.all([
-      axios.get('http://localhost:3001/api/settings'),
-      axios.get('http://localhost:3001/api/dealers/public'),
+      axios.get(`${getApiUrl()}/settings`),
+      axios.get(`${getApiUrl()}/dealers/public`),
     ]);
 
     const settings = settingsRes.data.data;
@@ -63,7 +64,7 @@ export async function generateSEOMetadata(): Promise<Metadata> {
         locale: 'en_IN',
         siteName,
         images: settings?.company_logo_url 
-          ? [`http://localhost:3001${settings.company_logo_url}`]
+          ? [`${getBaseUrl()}${settings.company_logo_url}`]
           : [],
       },
       twitter: {
@@ -71,7 +72,7 @@ export async function generateSEOMetadata(): Promise<Metadata> {
         title,
         description,
         images: settings?.company_logo_url 
-          ? [`http://localhost:3001${settings.company_logo_url}`]
+          ? [`${getBaseUrl()}${settings.company_logo_url}`]
           : [],
       },
       robots: {

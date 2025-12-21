@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 
 interface SEOProps {
   title?: string;
@@ -51,9 +52,9 @@ export default function SEOHead({
   const fetchData = async () => {
     try {
       const [settingsRes, dealersRes, showroomsRes] = await Promise.all([
-        axios.get('http://localhost:3001/api/settings'),
-        axios.get('http://localhost:3001/api/dealers/public'),
-        axios.get('http://localhost:3001/api/showrooms/public'),
+        axios.get(`${getApiUrl()}/settings`),
+        axios.get(`${getApiUrl()}/dealers/public`),
+        axios.get(`${getApiUrl()}/showrooms/public`),
       ]);
 
       setSettings(settingsRes.data.data);
@@ -114,7 +115,7 @@ export default function SEOHead({
   
   const siteKeywords = keywords || generateLocationKeywords();
   const logoUrl = settings?.company_logo_url 
-    ? `http://localhost:3001${settings.company_logo_url}` 
+    ? `${getBaseUrl()}${settings.company_logo_url}` 
     : '';
 
   // Generate structured data for local business

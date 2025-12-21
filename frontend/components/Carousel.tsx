@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 
 interface CarouselImage {
   id: string;
@@ -75,8 +76,8 @@ export default function Carousel() {
     try {
       // Fetch settings and carousel images
       const [settingsRes, imagesRes] = await Promise.all([
-        axios.get('http://localhost:3001/api/settings'),
-        axios.get('http://localhost:3001/api/settings/carousel?activeOnly=true'),
+        axios.get(`${getApiUrl()}/settings`),
+        axios.get(`${getApiUrl()}/settings/carousel?activeOnly=true`),
       ]);
 
       if (!isMounted) return;
@@ -190,7 +191,7 @@ export default function Carousel() {
           >
             <div className="relative h-full flex items-center justify-center">
               <img
-                src={`http://localhost:3001${image.image_url}`}
+                src={`${getBaseUrl()}${image.image_url}`}
                 alt={image.alt_text || `Slide ${index + 1}`}
                 className="h-full w-auto max-w-full object-contain"
                 style={{

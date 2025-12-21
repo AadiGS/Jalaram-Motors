@@ -7,11 +7,9 @@ import { AuthRequest } from '../../common/types';
 export const productController = {
   async create(req: Request, res: Response) {
     try {
-      const { attributes, ...productData } = req.body;
-      
+      const { attributes, ...productData } = req.body;      
       // Create product
-      const product = await productService.createProduct(productData);
-      
+      const product = await productService.createProduct(productData);      
       // Save attributes if provided
       if (attributes && Array.isArray(attributes) && attributes.length > 0) {
         await productAttributeService.saveProductAttributes(product.id, attributes);
@@ -29,8 +27,7 @@ export const productController = {
           attributes: productAttributes,
         },
       });
-    } catch (error: any) {
-      logger.error('Error in create product controller:', error);
+    } catch (error: any) {      logger.error('Error in create product controller:', error);
       res.status(500).json({
         success: false,
         message: error.message || 'Failed to create product',
@@ -39,7 +36,7 @@ export const productController = {
   },
 
   async findAll(req: Request, res: Response) {
-    try {
+    try {      
       // DEBUG: Test direct query
       if (req.query.debug === 'true') {
         const { db } = require('../../common/database');
@@ -73,6 +70,18 @@ export const productController = {
       // Check if request explicitly wants to exclude inactive (for public customer site)
       const excludeInactive = req.query.excludeInactiveCategories === 'true';
 
+      // Extract attribute filters (params starting with attr_)
+      const attributeFilters: Record<string, string> = {};
+      Object.keys(req.query).forEach((key) => {
+        if (key.startsWith('attr_')) {
+          const attrSlug = key.substring(5); // Remove 'attr_' prefix
+          const value = req.query[key] as string;
+          if (value) {
+            attributeFilters[attrSlug] = value;
+          }
+        }
+      });
+
       const filters = {
         category_id: req.query.category_id as string,
         dealer_id: req.query.dealer_id as string,
@@ -84,6 +93,8 @@ export const productController = {
         // Only exclude inactive categories if explicitly requested (for public customer site)
         // Admin panel will NOT set this, so it defaults to false (show all with inactive_reason)
         excludeInactiveCategories: excludeInactive,
+        // Attribute filters (dynamic based on category attributes)
+        attributeFilters: Object.keys(attributeFilters).length > 0 ? attributeFilters : undefined,
         // New filters for admin panel
         title: req.query.title as string,
         sku: req.query.sku as string,
@@ -97,7 +108,6 @@ export const productController = {
       };
 
       const result = await productService.getAllProducts(filters);
-
       // For public requests, fetch listing attributes for each product
       if (!isAuthenticated) {
         const productsWithAttributes = await Promise.all(
@@ -160,6 +170,15 @@ export const productController = {
       const authReq = req as AuthRequest;
       const isAuthenticated = !!authReq.user;
       logger.info(`Request authenticated: ${isAuthenticated}, user: ${authReq.user ? authReq.user.id : 'none'}`);
+
+      // For public requests, hide inactive products
+      if (!isAuthenticated && !product.active) {
+        logger.warn(`Product is inactive, returning 404 for public request`);
+        return res.status(404).json({
+          success: false,
+          message: 'Product not found',
+        });
+      }
 
       // For public requests, check if product's category is active
       if (!isAuthenticated && product.category_id) {

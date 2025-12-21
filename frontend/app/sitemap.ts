@@ -1,12 +1,13 @@
 import { MetadataRoute } from 'next';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'http://localhost:3002';
   
   try {
     // Fetch products for dynamic URLs
-    const productsRes = await axios.get('http://localhost:3001/api/products', {
+    const productsRes = await axios.get(`${getApiUrl()}/products`, {
       params: {
         active: true,
         visibility: 'public',

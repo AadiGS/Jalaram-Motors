@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 import { isProductLiked, toggleProductLike } from '@/lib/productLikes';
 import EnquiryModal from '@/components/EnquiryModal';
 import WatermarkedImage from '@/components/WatermarkedImage';
@@ -108,7 +109,7 @@ export default function ProductDetailsPage() {
         try {
           const [productRes, settingsRes] = await Promise.all([
             api.get(`/products/${params.id}`),
-            axios.get('http://localhost:3001/api/settings')
+            axios.get(`${getApiUrl()}/settings`)
           ]);
           
           if (isMounted) {
@@ -208,10 +209,10 @@ export default function ProductDetailsPage() {
       
       // Call API to update backend count
       if (newLikedState) {
-        const response = await axios.post(`http://localhost:3001/api/products/${product.id}/like`);
+        const response = await axios.post(`${getApiUrl()}/products/${product.id}/like`);
         setLikeCount(response.data.data.likes_count);
       } else {
-        const response = await axios.post(`http://localhost:3001/api/products/${product.id}/unlike`);
+        const response = await axios.post(`${getApiUrl()}/products/${product.id}/unlike`);
         setLikeCount(response.data.data.likes_count);
       }
     } catch (error) {
@@ -230,28 +231,61 @@ export default function ProductDetailsPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-gray-500">Loading...</div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
+  // Show 404 if product not found or deleted
   if (!product) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <Package className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-2 text-sm font-medium text-gray-900">
-            Product not found
-          </h3>
-          <div className="mt-6">
-            <Link
-              href="/"
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Catalog
-            </Link>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          <div className="mb-8">
+            <Package className="mx-auto h-24 w-24 text-gray-400" />
           </div>
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            Product Not Found
+          </h1>
+          <p className="text-lg text-gray-600 mb-8">
+            This product may have been removed or is no longer available.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+          >
+            <ArrowLeft className="mr-2 h-5 w-5" />
+            Browse All Products
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Show unavailable message if product is inactive
+  if (product && !product.active) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          <div className="mb-8">
+            <Package className="mx-auto h-24 w-24 text-yellow-500" />
+          </div>
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            Product Unavailable
+          </h1>
+          <p className="text-lg text-gray-600 mb-2">
+            <strong>{product.title}</strong>
+          </p>
+          <p className="text-gray-600 mb-8">
+            This product is currently not available for viewing.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+          >
+            <ArrowLeft className="mr-2 h-5 w-5" />
+            Browse Available Products
+          </Link>
         </div>
       </div>
     );
@@ -286,7 +320,7 @@ export default function ProductDetailsPage() {
                 {product.media && product.media.length > 0 ? (
                   product.media[selectedMediaIndex].file_type === 'image' ? (
                     <WatermarkedImage
-                      src={`http://localhost:3001${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
+                      src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
                       alt={product.title}
                       fill
                       className="w-full h-full"
@@ -295,7 +329,7 @@ export default function ProductDetailsPage() {
                     />
                   ) : (
                     <video
-                      src={`http://localhost:3001${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
+                      src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
                       controls
                       className="w-full h-full object-cover"
                       onClick={(e) => e.stopPropagation()}
@@ -368,7 +402,7 @@ export default function ProductDetailsPage() {
                     >
                       {media.file_type === 'image' ? (
                         <WatermarkedImage
-                          src={`http://localhost:3001${media.file_path.startsWith('/') ? '' : '/'}${media.file_path}`}
+                          src={`${getBaseUrl()}${media.file_path.startsWith('/') ? '' : '/'}${media.file_path}`}
                           alt={`${product.title} - ${index + 1}`}
                           fill
                           className="w-full h-full"
@@ -376,7 +410,7 @@ export default function ProductDetailsPage() {
                         />
                       ) : (
                         <video
-                          src={`http://localhost:3001${media.file_path.startsWith('/') ? '' : '/'}${media.file_path}`}
+                          src={`${getBaseUrl()}${media.file_path.startsWith('/') ? '' : '/'}${media.file_path}`}
                           className="w-full h-full object-cover"
                           muted
                         />
@@ -653,7 +687,7 @@ export default function ProductDetailsPage() {
             >
               {product.media[selectedMediaIndex].file_type === 'image' ? (
                 <WatermarkedImage
-                  src={`http://localhost:3001${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
+                  src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
                   alt={product.title}
                   fill
                   className="w-full h-full"
@@ -663,7 +697,7 @@ export default function ProductDetailsPage() {
                 />
               ) : (
                 <video
-                  src={`http://localhost:3001${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
+                  src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
                   controls
                   className="max-w-full max-h-full"
                 />

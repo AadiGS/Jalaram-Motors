@@ -267,6 +267,7 @@ export interface CategoryAttribute {
   options?: string[]; // For dropdown type
   is_required: boolean;
   show_in_listing: boolean; // Only for root category attributes
+  allow_filter: boolean; // Show in filter sidebar on user-facing site
   display_order: number;
   unit?: string; // e.g., "km", "liters", "kg"
   active: boolean;

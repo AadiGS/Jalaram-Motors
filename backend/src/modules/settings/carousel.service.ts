@@ -98,6 +98,29 @@ export const carouselService = {
    */
   async deleteCarouselImage(id: string): Promise<void> {
     try {
+      // Get the carousel image details first
+      const image = await db('carousel_images').where({ id }).first();
+      
+      if (!image) {
+        throw new Error('Carousel image not found');
+      }
+
+      // Delete the physical file from disk
+      if (image.image_url) {
+        const fs = require('fs');
+        const path = require('path');
+        
+        // Extract file path from URL (e.g., /media/carousel/filename.jpg)
+        const filePath = image.image_url.startsWith('/') ? image.image_url : `/${image.image_url}`;
+        const fullPath = path.join(process.cwd(), '..', filePath);
+        
+        if (fs.existsSync(fullPath)) {
+          fs.unlinkSync(fullPath);
+          logger.info(`Deleted carousel file from disk: ${fullPath}`);
+        }
+      }
+
+      // Delete the database record
       const deleted = await db('carousel_images').where({ id }).delete();
       
       if (!deleted) {

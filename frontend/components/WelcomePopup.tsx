@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 
 const SESSION_KEY = 'welcome_popup_shown';
 const INIT_CHECK_KEY = 'welcome_init_checked';
@@ -55,7 +56,7 @@ export default function WelcomePopup() {
 
     try {
       // Fetch settings
-      const response = await axios.get('http://localhost:3001/api/settings');
+      const response = await axios.get(`${getApiUrl()}/settings`);
       const settings = response.data.data;
 
       if (settings?.enable_welcome_popup && settings?.welcome_popup_image_url) {
@@ -150,7 +151,7 @@ export default function WelcomePopup() {
         {/* Popup Image */}
         <div className="relative">
           <img
-            src={`http://localhost:3001${imageUrl}`}
+            src={`${getBaseUrl()}${imageUrl}`}
             alt="Welcome"
             className="w-full h-auto max-h-[80vh] object-contain"
           />

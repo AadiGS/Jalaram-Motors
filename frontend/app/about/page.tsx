@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import Footer from '@/components/Footer';
@@ -26,22 +27,22 @@ export default function AboutPage() {
       const selectedDealerId = sessionStorage.getItem('selected_dealer_id');
       
       if (selectedDealerId) {
-        const response = await axios.get(`http://localhost:3001/api/dealers/public/${selectedDealerId}`);
+        const response = await axios.get(`${getApiUrl()}/dealers/public/${selectedDealerId}`);
         setDealer(response.data.data);
       } else {
         // Fetch default dealer or first active dealer
-        const settingsRes = await axios.get('http://localhost:3001/api/settings');
+        const settingsRes = await axios.get(`${getApiUrl()}/settings`);
         const dealerId = settingsRes.data.data.default_dealer_id;
         
         if (dealerId) {
-          const response = await axios.get(`http://localhost:3001/api/dealers/public/${dealerId}`);
+          const response = await axios.get(`${getApiUrl()}/dealers/public/${dealerId}`);
           setDealer(response.data.data);
         } else {
           // Fetch first active dealer
-          const dealersRes = await axios.get('http://localhost:3001/api/dealers/public');
+          const dealersRes = await axios.get(`${getApiUrl()}/dealers/public`);
           const activeDealers = (dealersRes.data.data || []).filter((d: any) => d.active);
           if (activeDealers.length > 0) {
-            const response = await axios.get(`http://localhost:3001/api/dealers/public/${activeDealers[0].id}`);
+            const response = await axios.get(`${getApiUrl()}/dealers/public/${activeDealers[0].id}`);
             setDealer(response.data.data);
           }
         }

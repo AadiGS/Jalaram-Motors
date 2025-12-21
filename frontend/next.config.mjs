@@ -8,6 +8,12 @@ const nextConfig = {
         port: '3001',
         pathname: '/media/**',
       },
+      {
+        protocol: 'http',
+        hostname: '**', // Allow all hostnames for development (network access)
+        port: '3001',
+        pathname: '/media/**',
+      },
     ],
   },
 };

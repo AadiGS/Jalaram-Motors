@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Search, Filter, Package, ChevronRight } from 'lucide-react';
-import api from '@/lib/api';
+import api, { getBaseUrl, getApiUrl } from '@/lib/api';
 import axios from 'axios';
 import Carousel from '@/components/Carousel';
 import Footer from '@/components/Footer';
@@ -68,11 +68,6 @@ interface FilterableAttribute {
   options?: string[];
 }
 
-interface PriceRange {
-  min: number;
-  max: number;
-}
-
 interface Settings {
   site_name: string;
   company_logo_url: string | null;
@@ -86,105 +81,140 @@ export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [filterableAttributes, setFilterableAttributes] = useState<FilterableAttribute[]>([]);
-  const [priceRange, setPriceRange] = useState<PriceRange>({ min: 0, max: 10000000 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedDealerId, setSelectedDealerId] = useState<string>('');
   const [attributeFilters, setAttributeFilters] = useState<Record<string, string>>({});
-  const [priceFilter, setPriceFilter] = useState<{ min: number; max: number }>({ min: 0, max: 10000000 });
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
 
+  // Optimized: Fetch settings and set default dealer
   useEffect(() => {
-    fetchSettings();
+    const initializeData = async () => {
+      try {        
+        const settingsResponse = await axios.get(`${getApiUrl()}/settings`);
+        const loadedSettings = settingsResponse.data.data;
+        setSettings(loadedSettings);        
+        // Set default dealer from settings if not already selected
+        if (!selectedDealerId && loadedSettings.default_dealer_id) {          setSelectedDealerId(loadedSettings.default_dealer_id);
+        }
+      } catch (error) {
+        console.error('Failed to fetch settings:', error);      }
+    };
+
+    initializeData();
   }, []);
 
-  useEffect(() => {
-    if (selectedDealerId) {
-      fetchData();
-      fetchFilterData();
+  // Separate effect to trigger fetch when both dealer and settings are ready
+  useEffect(() => {    
+    if (selectedDealerId && settings) {      fetchDataAndFilters();
     }
-  }, [page, search, selectedCategory, selectedDealerId, attributeFilters, priceFilter]);
+  }, [selectedDealerId, settings]);
 
-  const fetchSettings = async () => {
+  // Effect for pagination, search, filters (NOT settings)
+  // Debounced search effect (triggers after 500ms of no typing)
+  useEffect(() => {
+    if (!selectedDealerId || !settings) return;
+    
+    // Set up debounce timer for search
+    const debounceTimer = setTimeout(() => {
+      // Reset to page 1 when search changes (to show results from beginning)
+      if (page !== 1) {
+        setPage(1);
+      } else {
+        // Only fetch if already on page 1 (otherwise page change will trigger fetch)
+        fetchData();
+      }
+    }, 500); // Wait 500ms after user stops typing
+    
+    // Cleanup: cancel the timer if user types again
+    return () => clearTimeout(debounceTimer);
+  }, [search]);
+  
+  // Immediate fetch for page changes (no debounce)
+  useEffect(() => {
+    if (!selectedDealerId || !settings) return;
+    
+    fetchData(); // Only fetch products, not filter data
+  }, [page, selectedDealerId]);
+  
+  // Re-fetch filters when category changes (to show relevant attributes)
+  useEffect(() => {
+    if (!selectedDealerId || !settings) return;
+    
+    fetchFilterData(); // Update available filters based on category
+  }, [selectedCategory]);
+  
+  // Reset to page 1 and fetch when filters change
+  useEffect(() => {
+    if (!selectedDealerId || !settings) return;
+    
+    if (page !== 1) {
+      setPage(1); // This will trigger the page effect above
+    } else {
+      fetchData();
+    }
+  }, [selectedCategory, attributeFilters]);
+
+  // Scroll to top when page changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [page]);
+
+  const fetchDataAndFilters = async () => {    
+    setLoading(true);
     try {
-      const response = await axios.get('http://localhost:3001/api/settings');
-      console.log('Settings fetched:', response.data.data);
-      setSettings(response.data.data);
-    } catch (error) {
-      console.error('Failed to fetch settings:', error);
+      await Promise.all([
+        fetchData(),
+        fetchFilterData(),
+      ]);    } catch (error) {    } finally {
+      setLoading(false);
     }
   };
 
   const fetchData = async () => {
-    try {
-      const params: any = {
-        page,
-        limit: settings?.products_per_page || 15,
-        search: search || undefined,
-        category_id: selectedCategory || undefined,
-        dealer_id: selectedDealerId || undefined,
-        active: true,
-        visibility: 'public',
-        excludeInactiveCategories: true,
-      };
+    const params: any = {
+      page,
+      limit: settings?.products_per_page || 15,
+      search: search || undefined,
+      category_id: selectedCategory || undefined,
+      dealer_id: selectedDealerId || undefined,
+      active: true,
+      visibility: 'public',
+      excludeInactiveCategories: true,
+    };
 
-      // Add price filter
-      if (priceFilter.min > 0 || priceFilter.max < 10000000) {
-        params.min_price = priceFilter.min;
-        params.max_price = priceFilter.max;
+    // Add attribute filters
+    Object.entries(attributeFilters).forEach(([key, value]) => {
+      if (value) {
+        params[`attr_${key}`] = value;
       }
-
-      // Add attribute filters
-      Object.entries(attributeFilters).forEach(([key, value]) => {
-        if (value) {
-          params[`attr_${key}`] = value;
-        }
-      });
-
-      const [productsRes, categoriesRes] = await Promise.all([
-        api.get('/products', { params }),
-        api.get('/categories/public'),
-      ]);
-
-      setProducts(productsRes.data.data || []);
-      setCategories(categoriesRes.data.data || []);
-      
-      if (productsRes.data.pagination) {
-        setTotalPages(productsRes.data.pagination.totalPages);
-        setTotalProducts(productsRes.data.pagination.total || 0);
-      }
-    } catch (error) {
-      console.error('Failed to fetch data:', error);
-    } finally {
-      setLoading(false);
+    });
+    const [productsRes, categoriesRes] = await Promise.all([
+      api.get('/products', { params }),
+      api.get('/categories/public'),
+    ]);
+    setProducts(productsRes.data.data || []);
+    setCategories(categoriesRes.data.data || []);    
+    if (productsRes.data.pagination) {
+      setTotalPages(productsRes.data.pagination.totalPages);
+      setTotalProducts(productsRes.data.pagination.total || 0);
     }
   };
 
   const fetchFilterData = async () => {
     try {
       // Fetch filterable attributes (those with allow_filter = true)
-      const attributesRes = await api.get('/categories/filterable-attributes');
-      setFilterableAttributes(attributesRes.data.data || []);
-
-      // Fetch price range based on current products
-      const priceRes = await api.get('/products/price-range', {
-        params: {
-          dealer_id: selectedDealerId,
-          category_id: selectedCategory || undefined,
-          excludeInactiveCategories: true,
-        },
-      });
-      
-      if (priceRes.data.data) {
-        setPriceRange(priceRes.data.data);
-        setPriceFilter({
-          min: priceRes.data.data.min,
-          max: priceRes.data.data.max,
-        });
+      // If category is selected, only get attributes for that category and its parents
+      const params: any = {};
+      if (selectedCategory) {
+        params.category_id = selectedCategory;
       }
+      
+      const attributesRes = await api.get('/categories/filterable-attributes', { params });
+      setFilterableAttributes(attributesRes.data.data || []);
     } catch (error) {
       console.error('Failed to fetch filter data:', error);
     }
@@ -212,7 +242,7 @@ export default function HomePage() {
             <div className="flex items-center gap-3">
               {settings?.company_logo_url && (
                 <img
-                  src={`http://localhost:3001${settings.company_logo_url}`}
+                  src={`${getBaseUrl()}${settings.company_logo_url}`}
                   alt={settings.site_name || 'Logo'}
                   className="h-10 w-10 object-contain"
                 />
@@ -259,19 +289,40 @@ export default function HomePage() {
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search products..."
+                    placeholder="Search all products..."
                     className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
               </form>
+              <p className="mt-2 text-xs text-gray-500">
+                Search across all products by name, description, or specifications
+              </p>
             </div>
 
             {/* Filters */}
             <div className="bg-white rounded-lg shadow p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                <Filter className="h-5 w-5 mr-2" />
-                Filters
-              </h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                  <Filter className="h-5 w-5 mr-2" />
+                  Filters
+                </h3>
+                {/* Clear Filters Button - Show when any filter is active */}
+                {(search || 
+                  selectedCategory || 
+                  Object.keys(attributeFilters).some(key => attributeFilters[key])) && (
+                  <button
+                    onClick={() => {
+                      setSearch('');
+                      setSelectedCategory('');
+                      setAttributeFilters({});
+                      setPage(1);
+                    }}
+                    className="px-3 py-1 bg-red-600 text-white rounded-md text-xs font-medium hover:bg-red-700 transition-colors"
+                  >
+                    Clear All
+                  </button>
+                )}
+              </div>
 
               {/* Categories Filter - Nested Tree */}
               <div className="mb-6">
@@ -288,49 +339,6 @@ export default function HomePage() {
                 />
               </div>
 
-              {/* Price Range Filter */}
-              {priceRange.max > priceRange.min && (
-                <div className="mb-6 border-t pt-4">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">
-                    Price Range
-                  </h4>
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-xs text-gray-600">Min Price</label>
-                      <input
-                        type="number"
-                        min={priceRange.min}
-                        max={priceRange.max}
-                        value={priceFilter.min}
-                        onChange={(e) => {
-                          const value = parseInt(e.target.value) || priceRange.min;
-                          setPriceFilter(prev => ({ ...prev, min: value }));
-                          setPage(1);
-                        }}
-                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-gray-600">Max Price</label>
-                      <input
-                        type="number"
-                        min={priceRange.min}
-                        max={priceRange.max}
-                        value={priceFilter.max}
-                        onChange={(e) => {
-                          const value = parseInt(e.target.value) || priceRange.max;
-                          setPriceFilter(prev => ({ ...prev, max: value }));
-                          setPage(1);
-                        }}
-                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      ₹{priceFilter.min.toLocaleString('en-IN')} - ₹{priceFilter.max.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                </div>
-              )}
 
               {/* Attribute Filters */}
               {filterableAttributes.length > 0 && (
@@ -342,7 +350,8 @@ export default function HomePage() {
                     {filterableAttributes.map((attr) => (
                       <div key={attr.id}>
                         <label className="text-xs text-gray-600">{attr.name}</label>
-                        {attr.data_type === 'select' && attr.options ? (
+                        {/* Use available_values (actual values from products) for dropdown */}
+                        {attr.available_values && attr.available_values.length > 0 ? (
                           <select
                             value={attributeFilters[attr.slug] || ''}
                             onChange={(e) => {
@@ -355,9 +364,9 @@ export default function HomePage() {
                             className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                           >
                             <option value="">All</option>
-                            {attr.options.map((option) => (
-                              <option key={option} value={option}>
-                                {option}
+                            {attr.available_values.map((value: string) => (
+                              <option key={value} value={value}>
+                                {value}
                               </option>
                             ))}
                           </select>
@@ -380,19 +389,6 @@ export default function HomePage() {
                     ))}
                   </div>
                 </div>
-              )}
-
-              {search && (
-                <button
-                  onClick={() => {
-                    setSearch('');
-                    setSelectedCategory('');
-                    setPage(1);
-                  }}
-                  className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-md text-sm font-medium hover:bg-gray-200"
-                >
-                  Clear Filters
-                </button>
               )}
             </div>
           </aside>
@@ -458,7 +454,16 @@ export default function HomePage() {
                 
                 {/* Show total count */}
                 <div className="mt-4 text-center text-sm text-gray-600">
-                  Showing {products.length} of {totalProducts} product{totalProducts !== 1 ? 's' : ''}
+                  {search ? (
+                    <>
+                      Found <span className="font-semibold text-gray-900">{totalProducts}</span> product{totalProducts !== 1 ? 's' : ''} matching "{search}"
+                      {totalPages > 1 && <> (showing page {page} of {totalPages})</>}
+                    </>
+                  ) : (
+                    <>
+                      Showing {products.length} of {totalProducts} product{totalProducts !== 1 ? 's' : ''}
+                    </>
+                  )}
                 </div>
               </>
             )}

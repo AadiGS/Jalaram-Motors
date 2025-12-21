@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 import { ChevronLeft, ChevronRight, Quote } from 'lucide-react';
 import Image from 'next/image';
 
@@ -39,7 +40,7 @@ export default function TestimonialCarousel() {
 
     const imageUrls = testimonials
       .filter(t => t.customer_image_url)
-      .map(t => `http://localhost:3001${t.customer_image_url}`);
+      .map(t => `${getBaseUrl()}${t.customer_image_url}`);
 
     if (imageUrls.length === 0) {
       setImagesLoaded(true);
@@ -104,7 +105,7 @@ export default function TestimonialCarousel() {
 
   const fetchSettings = async () => {
     try {
-      const response = await axios.get('http://localhost:3001/api/settings');
+      const response = await axios.get(`${getApiUrl()}/settings`);
       console.log('TestimonialCarousel - Settings fetched:', response.data.data);
       setSettings(response.data.data);
     } catch (error) {
@@ -114,7 +115,7 @@ export default function TestimonialCarousel() {
 
   const fetchTestimonials = async () => {
     try {
-      const response = await axios.get('http://localhost:3001/api/testimonials');
+      const response = await axios.get(`${getApiUrl()}/testimonials`);
       console.log('TestimonialCarousel - Testimonials fetched:', response.data.data);
       setTestimonials(response.data.data || []);
     } catch (error) {
@@ -168,7 +169,7 @@ export default function TestimonialCarousel() {
           testimonial.customer_image_url && (
             <img
               key={testimonial.id}
-              src={`http://localhost:3001${testimonial.customer_image_url}`}
+              src={`${getBaseUrl()}${testimonial.customer_image_url}`}
               alt=""
               loading="eager"
             />
@@ -201,7 +202,7 @@ export default function TestimonialCarousel() {
               <div className="flex-shrink-0">
                 <div className="relative h-24 w-24">
                   <img
-                    src={`http://localhost:3001${currentTestimonial.customer_image_url}`}
+                    src={`${getBaseUrl()}${currentTestimonial.customer_image_url}`}
                     alt={currentTestimonial.customer_name}
                     className="h-24 w-24 rounded-full object-cover border-4 border-blue-100 shadow-lg"
                     loading="eager"

@@ -163,16 +163,27 @@ export const categoryAttributeService = {
         data.slug = slugify(data.name, { lower: true, strict: true });
       }
 
+      // Convert options array to JSON string for storage (if it's an array)
+      const updateData = { ...data };
+      if (updateData.options && Array.isArray(updateData.options)) {
+        updateData.options = JSON.stringify(updateData.options) as any;
+      }
+
       const [attribute] = await db('category_attributes')
         .where('id', id)
         .update({
-          ...data,
+          ...updateData,
           updated_at: new Date(),
         })
         .returning('*');
 
       if (!attribute) {
         throw new Error('Attribute not found');
+      }
+
+      // Parse options back to array for response
+      if (attribute.options && typeof attribute.options === 'string') {
+        attribute.options = JSON.parse(attribute.options);
       }
 
       logger.info(`Category attribute updated: ${id}`);
@@ -231,28 +242,92 @@ export const categoryAttributeService = {
 
   /**
    * Get all filterable attributes (where allow_filter = true) across all active categories
+   * Optionally filter by category (includes parent category attributes)
+   * Returns actual values used in products
    */
-  async getFilterableAttributes(): Promise<CategoryAttribute[]> {
+  async getFilterableAttributes(categoryId?: string): Promise<any[]> {
     try {
-      const attributes = await db<CategoryAttribute>('category_attributes')
-        .where('active', true)
-        .where('allow_filter', true)
-        .orderBy('name', 'asc');
+      let query = db<CategoryAttribute>('category_attributes')
+        .where('category_attributes.active', true)
+        .where('category_attributes.allow_filter', true);
 
-      // Parse options from JSON string to array and remove duplicates
-      const attributeMap = new Map<string, CategoryAttribute>();
+      // If category is specified, get attributes from this category and all its parents
+      if (categoryId) {
+        const hierarchy = await this.getCategoryHierarchy(categoryId);
+        const categoryIds = hierarchy.map(cat => cat.id);
+        query = query.whereIn('category_attributes.category_id', categoryIds);
+      } else {
+        // Only get attributes from active categories
+        query = query
+          .leftJoin('categories', 'category_attributes.category_id', 'categories.id')
+          .where('categories.active', true);
+      }
+
+      const attributes = await query
+        .select('category_attributes.*')
+        .orderBy('category_attributes.name', 'asc');
+
+      // For each attribute, get actual values from products
+      const attributesWithValues = await Promise.all(
+        attributes.map(async (attr) => {
+          // Get unique values from product_attributes table
+          const valuesQuery = db('product_attributes')
+            .distinct('product_attributes.value')
+            .where('product_attributes.attribute_id', attr.id)
+            .join('products', 'product_attributes.product_id', 'products.id')
+            .where('products.active', true)
+            .where('products.visibility', 'public')
+            .orderBy('product_attributes.value', 'asc');
+
+          // If category filter is applied, only get values from products in that category
+          if (categoryId) {
+            valuesQuery.where('products.category_id', categoryId);
+          }
+
+          const values = await valuesQuery;
+          const uniqueValues = values
+            .map(v => v.value)
+            .filter(v => v && v.trim() !== '');
+
+          // Parse predefined options if available
+          let predefinedOptions = attr.options;
+          if (predefinedOptions && typeof predefinedOptions === 'string') {
+            try {
+              predefinedOptions = JSON.parse(predefinedOptions);
+            } catch (e) {
+              predefinedOptions = [];
+            }
+          }
+
+          // Combine predefined options with actual values (actual values take precedence)
+          const allValues = uniqueValues.length > 0 
+            ? uniqueValues 
+            : (Array.isArray(predefinedOptions) ? predefinedOptions : []);
+
+          return {
+            ...attr,
+            options: predefinedOptions,
+            available_values: allValues, // Actual values used in products
+          };
+        })
+      );
+
+      // Remove duplicates by slug and filter out attributes with no values
+      const attributeMap = new Map<string, any>();
       
-      attributes.forEach(attr => {
-        const parsed = {
-          ...attr,
-          options: attr.options && typeof attr.options === 'string' 
-            ? JSON.parse(attr.options) 
-            : attr.options
-        };
-        
-        // Use slug as key to avoid duplicates across categories
-        if (!attributeMap.has(parsed.slug)) {
-          attributeMap.set(parsed.slug, parsed);
+      attributesWithValues.forEach(attr => {
+        if (attr.available_values && attr.available_values.length > 0) {
+          if (!attributeMap.has(attr.slug)) {
+            attributeMap.set(attr.slug, attr);
+          } else {
+            // If duplicate, merge the available values
+            const existing = attributeMap.get(attr.slug);
+            const mergedValues = Array.from(new Set([
+              ...existing.available_values,
+              ...attr.available_values
+            ])).sort();
+            existing.available_values = mergedValues;
+          }
         }
       });
 

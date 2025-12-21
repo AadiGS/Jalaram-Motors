@@ -15,6 +15,7 @@ interface CategoryAttribute {
   options?: string[];
   is_required: boolean;
   show_in_listing: boolean;
+  allow_filter: boolean;
   display_order: number;
   unit?: string;
   active: boolean;
@@ -40,6 +41,7 @@ export default function CategoryAttributesPage() {
     options: '',
     is_required: false,
     show_in_listing: false,
+    allow_filter: false,
     display_order: 0,
     unit: '',
     active: true,
@@ -92,6 +94,7 @@ export default function CategoryAttributesPage() {
         options: '',
         is_required: false,
         show_in_listing: false,
+        allow_filter: false,
         display_order: 0,
         unit: '',
         active: true,
@@ -114,6 +117,7 @@ export default function CategoryAttributesPage() {
       options: attr.options?.join(', ') || '',
       is_required: attr.is_required,
       show_in_listing: attr.show_in_listing,
+      allow_filter: attr.allow_filter,
       display_order: attr.display_order,
       unit: attr.unit || '',
       active: attr.active,
@@ -143,6 +147,7 @@ export default function CategoryAttributesPage() {
       options: '',
       is_required: false,
       show_in_listing: false,
+      allow_filter: false,
       display_order: 0,
       unit: '',
       active: true,
@@ -326,6 +331,23 @@ export default function CategoryAttributesPage() {
                 </span>
               </label>
 
+              <label className="flex items-center" title="Show this attribute in the filter sidebar on the user-facing site">
+                <input
+                  type="checkbox"
+                  checked={formData.allow_filter}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      allow_filter: e.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                />
+                <span className="ml-2 text-sm text-gray-700">
+                  Allow Filter
+                </span>
+              </label>
+
               <label className="flex items-center">
                 <input
                   type="checkbox"
@@ -337,6 +359,15 @@ export default function CategoryAttributesPage() {
                 />
                 <span className="ml-2 text-sm text-gray-700">Active</span>
               </label>
+            </div>
+
+            {/* Help Text */}
+            <div className="bg-blue-50 border-l-4 border-blue-400 p-3 text-xs text-gray-700">
+              <p className="font-medium text-blue-900 mb-1">📝 Filter Options:</p>
+              <ul className="list-disc list-inside space-y-1">
+                <li><strong>Allow Filter:</strong> Show this attribute with its values in the filter sidebar on the user-facing website</li>
+                <li><strong>Show in Listing:</strong> Display this attribute (max 2) on product cards in the product listing</li>
+              </ul>
             </div>
 
             <div className="flex justify-end space-x-3 pt-4">
@@ -446,6 +477,11 @@ export default function CategoryAttributesPage() {
                           {attr.show_in_listing && (
                             <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
                               In Listing
+                            </span>
+                          )}
+                          {attr.allow_filter && (
+                            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                              Filterable
                             </span>
                           )}
                         </div>

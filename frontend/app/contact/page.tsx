@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 import Link from 'next/link';
 import { ArrowLeft, MapPin, Phone, Mail, Building2 } from 'lucide-react';
 import Footer from '@/components/Footer';
@@ -49,12 +50,12 @@ export default function ContactPage() {
       
       if (!dealerId) {
         // Fetch default dealer
-        const settingsRes = await axios.get('http://localhost:3001/api/settings');
+        const settingsRes = await axios.get(`${getApiUrl()}/settings`);
         dealerId = settingsRes.data.data.default_dealer_id;
         
         if (!dealerId) {
           // Fetch first active dealer
-          const dealersRes = await axios.get('http://localhost:3001/api/dealers/public');
+          const dealersRes = await axios.get(`${getApiUrl()}/dealers/public`);
           const activeDealers = (dealersRes.data.data || []).filter((d: any) => d.active);
           if (activeDealers.length > 0) {
             dealerId = activeDealers[0].id;
@@ -64,11 +65,11 @@ export default function ContactPage() {
       
       if (dealerId) {
         // Fetch dealer details
-        const dealerRes = await axios.get(`http://localhost:3001/api/dealers/public/${dealerId}`);
+        const dealerRes = await axios.get(`${getApiUrl()}/dealers/public/${dealerId}`);
         setDealer(dealerRes.data.data);
         
         // Fetch showrooms for this dealer
-        const showroomsRes = await axios.get('http://localhost:3001/api/showrooms/public');
+        const showroomsRes = await axios.get(`${getApiUrl()}/showrooms/public`);
         const dealerShowrooms = (showroomsRes.data.data || []).filter(
           (s: Showroom) => s.dealer_id === dealerId && s.active
         );
@@ -137,7 +138,7 @@ export default function ContactPage() {
                   <div className="flex items-start gap-4 mb-6">
                     {dealer.logo_url && (
                       <img
-                        src={`http://localhost:3001${dealer.logo_url}`}
+                        src={`${getBaseUrl()}${dealer.logo_url}`}
                         alt={dealer.name}
                         className="h-16 w-16 object-contain"
                       />

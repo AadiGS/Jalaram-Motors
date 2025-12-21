@@ -121,10 +121,12 @@ export const categoryAttributeController = {
 
   /**
    * Get all filterable attributes (where allow_filter = true) across all categories
+   * Optional query param: category_id - filter by specific category and its parents
    */
   async getFilterableAttributes(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const attributes = await categoryAttributeService.getFilterableAttributes();
+      const categoryId = req.query.category_id as string | undefined;
+      const attributes = await categoryAttributeService.getFilterableAttributes(categoryId);
       res.json(successResponse(attributes));
     } catch (error: any) {
       logger.error('Error in getFilterableAttributes controller:', error);

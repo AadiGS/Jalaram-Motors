@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 
 interface StructuredDataProps {
   type?: 'organization' | 'product' | 'website';
@@ -20,9 +21,9 @@ export default function StructuredData({ type = 'organization', data }: Structur
   const fetchData = async () => {
     try {
       const [settingsRes, dealersRes, showroomsRes] = await Promise.all([
-        axios.get('http://localhost:3001/api/settings'),
-        axios.get('http://localhost:3001/api/dealers/public'),
-        axios.get('http://localhost:3001/api/showrooms/public'),
+        axios.get(`${getApiUrl()}/settings`),
+        axios.get(`${getApiUrl()}/dealers/public`),
+        axios.get(`${getApiUrl()}/showrooms/public`),
       ]);
 
       setSettings(settingsRes.data.data);
@@ -57,7 +58,7 @@ export default function StructuredData({ type = 'organization', data }: Structur
       "name": settings.site_name,
       "url": "http://localhost:3002",
       "logo": settings.company_logo_url 
-        ? `http://localhost:3001${settings.company_logo_url}` 
+        ? `${getBaseUrl()}${settings.company_logo_url}` 
         : undefined,
       "description": `Trusted car dealer offering best second hand cars in Gujarat. Quality pre-owned vehicles at affordable prices.`,
       "sameAs": [],

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { getApiUrl, getBaseUrl } from '@/lib/api';
 import { Building2, ChevronDown } from 'lucide-react';
 
 interface Dealer {
@@ -32,8 +33,8 @@ export default function DealerSelector({
   const fetchDealers = async () => {
     try {
       const [dealersRes, settingsRes] = await Promise.all([
-        axios.get('http://localhost:3001/api/dealers/public'),
-        axios.get('http://localhost:3001/api/settings'),
+        axios.get(`${getApiUrl()}/dealers/public`),
+        axios.get(`${getApiUrl()}/settings`),
       ]);
 
       const activeDealers = (dealersRes.data.data || []).filter((d: Dealer) => d.active);
@@ -84,7 +85,7 @@ export default function DealerSelector({
       >
         {selectedDealer?.logo_url && (
           <img
-            src={`http://localhost:3001${selectedDealer.logo_url}`}
+            src={`${getBaseUrl()}${selectedDealer.logo_url}`}
             alt={selectedDealer.name}
             className="h-6 w-6 object-contain"
           />
@@ -122,7 +123,7 @@ export default function DealerSelector({
                 >
                   {dealer.logo_url ? (
                     <img
-                      src={`http://localhost:3001${dealer.logo_url}`}
+                      src={`${getBaseUrl()}${dealer.logo_url}`}
                       alt={dealer.name}
                       className="h-8 w-8 object-contain"
                     />
