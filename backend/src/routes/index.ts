@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authRoutes from '../modules/auth/auth.routes';
+import adminUserRoutes from '../modules/auth/admin-user.routes';
 import categoryRoutes from '../modules/categories/category.routes';
 import productRoutes from '../modules/products/product.routes';
 import dealerRoutes from '../modules/dealers/dealer.routes';
@@ -22,6 +23,7 @@ router.get('/health', (req, res) => {
 
 // API routes
 router.use('/auth', authRoutes);
+router.use('/admin-users', adminUserRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/products', productRoutes);
 router.use('/users', userRoutes);

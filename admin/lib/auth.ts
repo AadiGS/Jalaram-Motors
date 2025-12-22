@@ -4,8 +4,11 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: 'SUPER_ADMIN' | 'BUSINESS_USER' | 'BRANCH_USER';
+  phone?: string;
+  role: 'ADMIN' | 'USER' | 'SUPER_ADMIN' | 'BUSINESS_USER' | 'BRANCH_USER';
   active: boolean;
+  isAdmin?: boolean; // Flag for admin_users table users
+  last_login_at?: string;
 }
 
 export interface LoginResponse {

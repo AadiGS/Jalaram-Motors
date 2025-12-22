@@ -9,6 +9,7 @@ interface AuthStore {
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   checkAuth: () => void;
+  clearAuth: () => void; // For forced logout
 }
 
 export const useAuthStore = create<AuthStore>((set) => ({
@@ -21,23 +22,40 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await authService.login(email, password);
+      
+      if (!response || !response.success || !response.data) {
+        throw new Error('Invalid response from server');
+      }
+      
       set({
         user: response.data.user,
         isAuthenticated: true,
         isLoading: false,
+        error: null,
       });
     } catch (error: any) {
+      const errorMessage = error.response?.data?.message || error.message || 'Login failed. Please check your credentials.';
       set({
-        error: error.response?.data?.message || 'Login failed',
+        error: errorMessage,
         isLoading: false,
+        isAuthenticated: false,
+        user: null,
       });
       throw error;
     }
   },
 
   logout: () => {
+    // Clear from auth service (localStorage)
     authService.logout();
-    set({ user: null, isAuthenticated: false });
+    // Clear from store
+    set({ user: null, isAuthenticated: false, error: null });
+  },
+
+  clearAuth: () => {
+    // Force clear everything (used by auto-logout)
+    authService.logout();
+    set({ user: null, isAuthenticated: false, error: null, isLoading: false });
   },
 
   checkAuth: () => {
@@ -46,4 +64,11 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set({ user, isAuthenticated });
   },
 }));
+
+// Listen for auth-logout events from API interceptor
+if (typeof window !== 'undefined') {
+  window.addEventListener('auth-logout', () => {
+    useAuthStore.getState().clearAuth();
+  });
+}
 

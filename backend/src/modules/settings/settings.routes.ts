@@ -55,14 +55,14 @@ router.get('/', settingsController.getSettings);
  * @desc    Update site settings
  * @access  Admin only
  */
-router.put('/', authenticate, authorize('SUPER_ADMIN'), settingsController.updateSettings);
+router.put('/', authenticate, authorize('SUPER_ADMIN', 'ADMIN'), settingsController.updateSettings);
 
 /**
  * @route   POST /api/settings/upload
  * @desc    Upload a file (logo, image, etc.)
  * @access  Admin only
  */
-router.post('/upload', authenticate, authorize('SUPER_ADMIN'), upload.single('file'), uploadController.uploadFile);
+router.post('/upload', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'USER'), upload.single('file'), uploadController.uploadFile);
 
 // Carousel routes
 
@@ -85,28 +85,28 @@ router.get('/carousel/:id', carouselController.getById);
  * @desc    Create a new carousel image
  * @access  Admin only
  */
-router.post('/carousel', authenticate, authorize('SUPER_ADMIN'), carouselController.create);
+router.post('/carousel', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'USER'), carouselController.create);
 
 /**
  * @route   PUT /api/settings/carousel/:id
  * @desc    Update a carousel image
  * @access  Admin only
  */
-router.put('/carousel/:id', authenticate, authorize('SUPER_ADMIN'), carouselController.update);
+router.put('/carousel/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'USER'), carouselController.update);
 
 /**
  * @route   DELETE /api/settings/carousel/:id
  * @desc    Delete a carousel image
  * @access  Admin only
  */
-router.delete('/carousel/:id', authenticate, authorize('SUPER_ADMIN'), carouselController.delete);
+router.delete('/carousel/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'USER'), carouselController.delete);
 
 /**
  * @route   POST /api/settings/carousel/reorder
  * @desc    Reorder carousel images
  * @access  Admin only
  */
-router.post('/carousel/reorder', authenticate, authorize('SUPER_ADMIN'), carouselController.reorder);
+router.post('/carousel/reorder', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'USER'), carouselController.reorder);
 
 export default router;
 

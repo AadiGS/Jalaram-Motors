@@ -41,7 +41,7 @@ router.get(
 router.post(
   '/',
   authenticate,
-  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER),
+  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER, UserRole.ADMIN, UserRole.USER),
   validate([
     body('name').notEmpty().withMessage('Name is required').trim(),
     body('description').optional().trim(),
@@ -63,7 +63,7 @@ router.post(
 router.put(
   '/:id',
   authenticate,
-  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER),
+  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER, UserRole.ADMIN, UserRole.USER),
   validate([
     param('id').isUUID().withMessage('Invalid category ID'),
     body('name').optional().notEmpty().withMessage('Name cannot be empty').trim(),
@@ -85,7 +85,7 @@ router.put(
 router.delete(
   '/:id',
   authenticate,
-  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER),
+  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER, UserRole.ADMIN, UserRole.USER),
   validate([param('id').isUUID().withMessage('Invalid category ID')]),
   categoryController.delete.bind(categoryController),
 );
@@ -121,7 +121,7 @@ router.get(
 router.post(
   '/:categoryId/attributes',
   authenticate,
-  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER),
+  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER, UserRole.ADMIN, UserRole.USER),
   validate([
     param('categoryId').isUUID().withMessage('Invalid category ID'),
     body('name').notEmpty().withMessage('Attribute name is required').trim(),
@@ -149,7 +149,7 @@ router.get(
 router.put(
   '/attributes/:id',
   authenticate,
-  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER),
+  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER, UserRole.ADMIN, UserRole.USER),
   validate([
     param('id').isUUID().withMessage('Invalid attribute ID'),
     body('name').optional().notEmpty().withMessage('Attribute name cannot be empty').trim(),
@@ -171,7 +171,7 @@ router.put(
 router.delete(
   '/attributes/:id',
   authenticate,
-  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER),
+  authorize(UserRole.SUPER_ADMIN, UserRole.BUSINESS_USER, UserRole.ADMIN, UserRole.USER),
   validate([param('id').isUUID().withMessage('Invalid attribute ID')]),
   categoryAttributeController.delete
 );

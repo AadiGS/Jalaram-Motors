@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, Filter, Package, ChevronRight } from 'lucide-react';
+import { Search, Filter, Package, ChevronRight, Menu } from 'lucide-react';
 import api, { getBaseUrl, getApiUrl } from '@/lib/api';
 import axios from 'axios';
 import Carousel from '@/components/Carousel';
@@ -13,6 +13,7 @@ import ProductCard from '@/components/ProductCard';
 import TestimonialCarousel from '@/components/TestimonialCarousel';
 import StructuredData from '@/components/StructuredData';
 import WelcomePopup from '@/components/WelcomePopup';
+import MobileMenu from '@/components/MobileMenu';
 
 interface ProductAttribute {
   id: string;
@@ -89,6 +90,7 @@ export default function HomePage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Optimized: Fetch settings and set default dealer
   useEffect(() => {
@@ -234,24 +236,43 @@ export default function HomePage() {
       {/* Welcome Popup */}
       <WelcomePopup />
       
+      {/* Mobile Menu */}
+      <MobileMenu 
+        isOpen={mobileMenuOpen} 
+        onClose={() => setMobileMenuOpen(false)} 
+        siteName={settings?.site_name || 'Catalog Store'}
+      />
+      
       {/* Header */}
-      <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <header className="bg-white shadow-sm sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
           <div className="flex items-center justify-between">
+            {/* Mobile Menu Button */}
+            <button
+              type="button"
+              className="lg:hidden -ml-2 p-2 rounded-md text-gray-700 hover:text-gray-900 hover:bg-gray-100"
+              onClick={() => setMobileMenuOpen(true)}
+            >
+              <span className="sr-only">Open menu</span>
+              <Menu className="h-6 w-6" aria-hidden="true" />
+            </button>
+
             {/* Site Logo & Name */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {settings?.company_logo_url && (
                 <img
                   src={`${getBaseUrl()}${settings.company_logo_url}`}
                   alt={settings.site_name || 'Logo'}
-                  className="h-10 w-10 object-contain"
+                  className="h-8 w-8 sm:h-10 sm:w-10 object-contain"
                 />
               )}
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 truncate">
                 {settings?.site_name || 'Catalog Store'}
               </h1>
             </div>
-            <div className="flex items-center gap-4">
+
+            {/* Desktop Navigation */}
+            <div className="hidden lg:flex items-center gap-4">
               <nav className="flex space-x-4">
                 <Link href="/" className="text-gray-700 hover:text-gray-900 font-semibold">
                   Home
@@ -263,6 +284,14 @@ export default function HomePage() {
                   Contact
                 </Link>
               </nav>
+              <DealerSelector onDealerChange={(dealerId) => {
+                setSelectedDealerId(dealerId);
+                setPage(1);
+              }} />
+            </div>
+
+            {/* Mobile: Just Dealer Selector */}
+            <div className="lg:hidden">
               <DealerSelector onDealerChange={(dealerId) => {
                 setSelectedDealerId(dealerId);
                 setPage(1);

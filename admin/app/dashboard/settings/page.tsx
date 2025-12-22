@@ -5,6 +5,7 @@ import { Save, Upload, RefreshCw } from 'lucide-react';
 import api from '@/lib/api';
 import CarouselManager from '@/components/CarouselManager';
 import TestimonialManager from '@/components/TestimonialManager';
+import { useAuthStore } from '@/store/authStore';
 
 interface Settings {
   id: string;
@@ -51,36 +52,25 @@ interface Dealer {
 }
 
 export default function SettingsPage() {
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'ADMIN';
+  
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [dealers, setDealers] = useState<Dealer[]>([]);
-  const [activeTab, setActiveTab] = useState<'general' | 'carousel' | 'footer' | 'features' | 'testimonials' | 'popup' | 'smtp' | 'watermark'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'carousel' | 'footer' | 'features' | 'testimonials' | 'popup' | 'smtp' | 'watermark'>(
+    isAdmin ? 'general' : 'carousel' // Non-admin users default to carousel tab
+  );
 
   useEffect(() => {
     fetchSettings();
     fetchDealers();
   }, []);
 
-  useEffect(() => {
-    if (settings) {
-      console.log('Settings state updated:', {
-        enable_watermark: settings.enable_watermark,
-        watermark_text: settings.watermark_text,
-      });
-    }
-  }, [settings]);
-
   const fetchSettings = async () => {
     try {
       const response = await api.get('/settings');
-      console.log('Fetched settings:', response.data.data);
-      console.log('Watermark settings:', {
-        enable_watermark: response.data.data.enable_watermark,
-        watermark_text: response.data.data.watermark_text,
-        watermark_position_horizontal: response.data.data.watermark_position_horizontal,
-        watermark_position_vertical: response.data.data.watermark_position_vertical,
-      });
       setSettings(response.data.data);
     } catch (error) {
       console.error('Failed to fetch settings:', error);
@@ -102,21 +92,9 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (!settings) return;
     
-    console.log('Saving settings:', settings);
-    console.log('Watermark fields being saved:', {
-      enable_watermark: settings.enable_watermark,
-      watermark_text: settings.watermark_text,
-      watermark_position_horizontal: settings.watermark_position_horizontal,
-      watermark_position_vertical: settings.watermark_position_vertical,
-      watermark_opacity: settings.watermark_opacity,
-      watermark_color: settings.watermark_color,
-      watermark_font_size: settings.watermark_font_size,
-    });
-    
     setSaving(true);
     try {
       const response = await api.put('/settings', settings);
-      console.log('Save response:', response.data);
       alert('Settings saved successfully!');
       // Refetch to ensure we have latest data
       await fetchSettings();
@@ -204,16 +182,18 @@ export default function SettingsPage() {
       {/* Tabs */}
       <div className="border-b border-gray-200">
         <nav className="-mb-px flex space-x-8">
-          <button
-            onClick={() => setActiveTab('general')}
-            className={`${
-              activeTab === 'general'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
-          >
-            General & Branding
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab('general')}
+              className={`${
+                activeTab === 'general'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
+            >
+              General & Branding
+            </button>
+          )}
           <button
             onClick={() => setActiveTab('carousel')}
             className={`${
@@ -254,43 +234,49 @@ export default function SettingsPage() {
           >
             Welcome Popup
           </button>
-          <button
-            onClick={() => setActiveTab('smtp')}
-            className={`${
-              activeTab === 'smtp'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
-          >
-            SMTP & Enquiry
-          </button>
-          <button
-            onClick={() => setActiveTab('watermark')}
-            className={`${
-              activeTab === 'watermark'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
-          >
-            Watermark
-          </button>
-          <button
-            onClick={() => setActiveTab('footer')}
-            className={`${
-              activeTab === 'footer'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
-          >
-            Footer
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab('smtp')}
+              className={`${
+                activeTab === 'smtp'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
+            >
+              SMTP & Enquiry
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab('watermark')}
+              className={`${
+                activeTab === 'watermark'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
+            >
+              Watermark
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab('footer')}
+              className={`${
+                activeTab === 'footer'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
+            >
+              Footer
+            </button>
+          )}
         </nav>
       </div>
 
       {/* Tab Content */}
       <div className="bg-white shadow rounded-lg p-6">
         {/* General & Branding Tab */}
-        {activeTab === 'general' && (
+        {isAdmin && activeTab === 'general' && (
           <div className="space-y-6">
             <div>
               <h3 className="text-lg font-medium text-gray-900 mb-4">Site Branding</h3>
@@ -573,7 +559,7 @@ export default function SettingsPage() {
         )}
 
         {/* SMTP & Enquiry Tab */}
-        {activeTab === 'smtp' && (
+        {isAdmin && activeTab === 'smtp' && (
           <div className="space-y-6">
             <div>
               <h3 className="text-lg font-medium text-gray-900 mb-4">Email & Enquiry Configuration</h3>
@@ -728,7 +714,7 @@ export default function SettingsPage() {
         )}
 
         {/* Watermark Tab */}
-        {activeTab === 'watermark' && (
+        {isAdmin && activeTab === 'watermark' && (
           <div className="space-y-6">
             <div>
               <h3 className="text-lg font-medium text-gray-900 mb-4">Image Watermark Configuration</h3>
@@ -935,7 +921,7 @@ export default function SettingsPage() {
         )}
 
         {/* Footer Tab */}
-        {activeTab === 'footer' && (
+        {isAdmin && activeTab === 'footer' && (
           <div className="space-y-6">
             <div>
               <h3 className="text-lg font-medium text-gray-900 mb-4">Footer Configuration</h3>

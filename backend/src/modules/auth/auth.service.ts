@@ -4,10 +4,42 @@ import { db } from '../../common/database';
 import { appConfig } from '../../config/app.config';
 import { User, JWTPayload } from '../../common/types';
 import { AppError } from '../../common/middleware/error-handler';
+import { adminUserService, AdminUser } from './admin-user.service';
 
 export class AuthService {
-  async login(email: string, password: string): Promise<{ user: Partial<User>; token: string; refreshToken: string }> {
-    // Find user
+  async login(email: string, password: string): Promise<{ user: Partial<User | AdminUser>; token: string; refreshToken: string }> {
+    // First, try to find in admin_users table
+    const adminUser = await db('admin_users')
+      .where({ email: email.toLowerCase(), active: true })
+      .first();
+
+    if (adminUser) {
+      // Verify password
+      const isPasswordValid = await bcrypt.compare(password, adminUser.password_hash);
+      if (!isPasswordValid) {
+        throw new AppError(401, 'Invalid credentials');
+      }
+
+      // Update last login
+      await db('admin_users')
+        .where({ id: adminUser.id })
+        .update({ last_login_at: db.fn.now() });
+
+      // Generate tokens for admin user
+      const token = this.generateAdminAccessToken(adminUser);
+      const refreshToken = this.generateAdminRefreshToken(adminUser);
+
+      // Remove sensitive data
+      const { password_hash, ...userWithoutPassword } = adminUser;
+
+      return {
+        user: { ...userWithoutPassword, isAdmin: true },
+        token,
+        refreshToken,
+      };
+    }
+
+    // Fall back to regular users table (for customer users)
     const user = await db<User>('users')
       .where({ email, active: true })
       .first();
@@ -110,12 +142,35 @@ export class AuthService {
     return jwt.sign(payload, appConfig.jwt.secret, options);
   }
 
+  generateAdminAccessToken(user: AdminUser): string {
+    const payload: JWTPayload = {
+      userId: user.id,
+      email: user.email,
+      role: user.role as any,
+      isAdmin: true,
+    };
+
+    const options: SignOptions = {
+      expiresIn: appConfig.jwt.expiresIn as any,
+    };
+
+    return jwt.sign(payload, appConfig.jwt.secret, options);
+  }
+
   generateRefreshToken(user: User): string {
     const options: SignOptions = {
       expiresIn: appConfig.jwt.refreshExpiresIn as any,
     };
 
     return jwt.sign({ userId: user.id }, appConfig.jwt.secret, options);
+  }
+
+  generateAdminRefreshToken(user: AdminUser): string {
+    const options: SignOptions = {
+      expiresIn: appConfig.jwt.refreshExpiresIn as any,
+    };
+
+    return jwt.sign({ userId: user.id, isAdmin: true }, appConfig.jwt.secret, options);
   }
 
   verifyToken(token: string): JWTPayload {

@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Building2, MapPin } from 'lucide-react';
 import api from '@/lib/api';
+import { useAuthStore } from '@/store/authStore';
 
 interface Dealer {
   id: string;
@@ -29,6 +30,9 @@ interface Showroom {
 }
 
 export default function DealersPage() {
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'ADMIN';
+  
   const [dealers, setDealers] = useState<Dealer[]>([]);
   const [showrooms, setShowrooms] = useState<Showroom[]>([]);
   const [loading, setLoading] = useState(true);
@@ -266,17 +270,19 @@ export default function DealersPage() {
 
       {/* Action Buttons */}
       <div className="mb-6 flex gap-3">
-        <button
-          onClick={() => {
-            setEditingDealerId(null);
-            setDealerFormData({ name: '', contact_info: { email: '', phone: '' }, active: true });
-            setShowDealerForm(true);
-          }}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
-        >
-          <Building2 className="mr-2 h-4 w-4" />
-          Add Dealer
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => {
+              setEditingDealerId(null);
+              setDealerFormData({ name: '', contact_info: { email: '', phone: '' }, active: true });
+              setShowDealerForm(true);
+            }}
+            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
+          >
+            <Building2 className="mr-2 h-4 w-4" />
+            Add Dealer
+          </button>
+        )}
         <button
           onClick={() => {
             setEditingShowroomId(null);
@@ -644,7 +650,8 @@ export default function DealersPage() {
             <p className="mt-1 text-sm text-gray-500">Get started by creating a new dealer.</p>
           </div>
         ) : (
-          <table className="min-w-full divide-y divide-gray-200">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -669,9 +676,9 @@ export default function DealersPage() {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {treeData.map((dealer) => (
-                <>
+                <React.Fragment key={dealer.id}>
                   {/* Dealer Row */}
-                  <tr key={dealer.id} className="hover:bg-gray-50">
+                  <tr className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center text-sm font-medium text-gray-900">
                         <Building2 className="h-4 w-4 mr-2 text-blue-600" />
@@ -699,20 +706,26 @@ export default function DealersPage() {
                       </button>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        onClick={() => handleDealerEdit(dealer)}
-                        className="text-blue-600 hover:text-blue-900 mr-4"
-                        title="Edit dealer"
-                      >
-                        <Edit className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteDealer(dealer.id)}
-                        className="text-red-600 hover:text-red-900"
-                        title="Delete dealer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {isAdmin ? (
+                        <>
+                          <button
+                            onClick={() => handleDealerEdit(dealer)}
+                            className="text-blue-600 hover:text-blue-900 mr-4"
+                            title="Edit dealer"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteDealer(dealer.id)}
+                            className="text-red-600 hover:text-red-900"
+                            title="Delete dealer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-sm text-gray-400">View only</span>
+                      )}
                     </td>
                   </tr>
                   
@@ -766,10 +779,11 @@ export default function DealersPage() {
                       </td>
                     </tr>
                   ))}
-                </>
+                </React.Fragment>
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

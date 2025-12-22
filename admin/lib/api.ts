@@ -33,12 +33,27 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+const handleAuthError = () => {
+  // Clear all auth data
+  localStorage.removeItem('auth_token');
+  localStorage.removeItem('refresh_token');
+  localStorage.removeItem('user');
+  
+  // Trigger a custom event that the auth store can listen to
+  window.dispatchEvent(new Event('auth-logout'));
+  
+  // Redirect to login
+  if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+    window.location.href = '/login';
+  }
+};
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    // If 401 and we haven't tried to refresh yet
+    // Handle 401 (Unauthorized) and 403 (Forbidden) errors
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
         // If already refreshing, queue this request
@@ -49,7 +64,10 @@ api.interceptors.response.use(
             originalRequest.headers.Authorization = `Bearer ${token}`;
             return api(originalRequest);
           })
-          .catch((err) => Promise.reject(err));
+          .catch((err) => {
+            handleAuthError();
+            return Promise.reject(err);
+          });
       }
 
       originalRequest._retry = true;
@@ -58,11 +76,9 @@ api.interceptors.response.use(
       const refreshToken = localStorage.getItem('refresh_token');
       
       if (!refreshToken) {
-        // No refresh token, redirect to login
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
+        // No refresh token, auto-logout
+        isRefreshing = false;
+        handleAuthError();
         return Promise.reject(error);
       }
 
@@ -84,16 +100,20 @@ api.interceptors.response.use(
         // Retry the original request
         return api(originalRequest);
       } catch (refreshError) {
-        // Refresh failed, redirect to login
+        // Refresh failed, auto-logout
         processQueue(refreshError, null);
         isRefreshing = false;
-        
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
-        
+        handleAuthError();
         return Promise.reject(refreshError);
+      }
+    }
+
+    // Handle 403 Forbidden - user doesn't have permission or account is inactive
+    if (error.response?.status === 403) {
+      // Check if it's an "inactive account" or "no permission" error
+      const message = error.response?.data?.message || '';
+      if (message.toLowerCase().includes('inactive') || message.toLowerCase().includes('not authenticated')) {
+        handleAuthError();
       }
     }
 

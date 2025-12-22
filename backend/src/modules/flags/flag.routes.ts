@@ -10,8 +10,8 @@ router.get('/active', flagController.getAllFlags);
 router.get('/:id', flagController.getFlagById);
 
 // Admin routes - require authentication for modifying flags
-router.post('/', authenticate, authorize('SUPER_ADMIN'), flagController.createFlag);
-router.put('/:id', authenticate, authorize('SUPER_ADMIN'), flagController.updateFlag);
-router.delete('/:id', authenticate, authorize('SUPER_ADMIN'), flagController.deleteFlag);
+router.post('/', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'USER'), flagController.createFlag);
+router.put('/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'USER'), flagController.updateFlag);
+router.delete('/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'USER'), flagController.deleteFlag);
 
 export default router;

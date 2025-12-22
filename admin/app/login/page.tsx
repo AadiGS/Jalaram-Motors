@@ -14,7 +14,7 @@ export default function LoginPage() {
     // Check if already authenticated
     checkAuth();
     if (isAuthenticated) {
-      router.push('/dashboard');
+      router.replace('/dashboard');
     }
   }, [isAuthenticated, checkAuth, router]);
 
@@ -22,9 +22,10 @@ export default function LoginPage() {
     e.preventDefault();
     try {
       await login(email, password);
-      router.push('/dashboard');
+      // Use replace to prevent going back to login page
+      router.replace('/dashboard');
     } catch (err) {
-      // Error is handled by the store
+      // Error is already handled by the auth store
     }
   };
 
@@ -88,13 +89,6 @@ export default function LoginPage() {
             >
               {isLoading ? 'Signing in...' : 'Sign in'}
             </button>
-          </div>
-
-          <div className="text-center text-sm text-gray-600">
-            <p>Default credentials:</p>
-            <p className="font-mono text-xs mt-1">
-              admin@example.com / Admin@123
-            </p>
           </div>
         </form>
       </div>

@@ -11,7 +11,7 @@ router.get('/', optionalAuthenticate, testimonialController.findAll);
 router.post(
   '/',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   testimonialController.create
 );
 
@@ -24,21 +24,21 @@ router.get(
 router.put(
   '/:id',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   testimonialController.update
 );
 
 router.delete(
   '/:id',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   testimonialController.remove
 );
 
 router.post(
   '/reorder',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   testimonialController.reorder
 );
 

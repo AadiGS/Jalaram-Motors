@@ -18,7 +18,7 @@ router.get('/:id', optionalAuthenticate, productController.findById);
 router.post(
   '/',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productController.create
 );
 
@@ -26,7 +26,7 @@ router.post(
 router.put(
   '/:id',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productController.update
 );
 
@@ -34,7 +34,7 @@ router.put(
 router.delete(
   '/:id',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productController.remove
 );
 
@@ -42,7 +42,7 @@ router.delete(
 router.post(
   '/:id/showrooms',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productController.assignShowrooms
 );
 
@@ -51,7 +51,7 @@ router.post(
 router.post(
   '/:id/media',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   upload.array('files', 10), // Max 10 files at once
   productMediaController.uploadMedia
 );
@@ -63,7 +63,7 @@ router.get('/:id/media', productMediaController.getProductMedia);
 router.patch(
   '/:id/media/:mediaId',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productMediaController.updateMedia
 );
 
@@ -71,7 +71,7 @@ router.patch(
 router.put(
   '/:id/media/order',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productMediaController.updateMediaOrder
 );
 
@@ -79,7 +79,7 @@ router.put(
 router.delete(
   '/:id/media/:mediaId',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productMediaController.deleteMedia
 );
 
@@ -88,7 +88,7 @@ router.delete(
 router.post(
   '/:id/flags',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productFlagController.assignFlag
 );
 
@@ -106,7 +106,7 @@ router.get('/:id/flags/active', productFlagController.getActiveFlags);
 router.patch(
   '/:id/flags/:flagId',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productFlagController.updateFlag
 );
 
@@ -114,7 +114,7 @@ router.patch(
 router.delete(
   '/:id/flags/:flagId',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   productFlagController.deleteFlag
 );
 

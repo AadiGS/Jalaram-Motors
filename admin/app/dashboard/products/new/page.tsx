@@ -171,8 +171,22 @@ export default function NewProductPage() {
         });
       }
 
-      // Redirect to media & tags page (step 2)      router.push(`/dashboard/products/${productId}/media-tags`);
-    } catch (error: any) {      alert(error.response?.data?.message || 'Failed to create product');
+      // Redirect to media & tags page (step 2)
+      router.push(`/dashboard/products/${productId}/media-tags`);
+    } catch (error: any) {
+      console.error('Product creation error:', error);
+      
+      // Better error messaging
+      let errorMessage = 'Failed to create product';
+      if (error.code === 'ERR_NETWORK' || !error.response) {
+        errorMessage = '❌ Cannot connect to server. Please ensure the backend is running on port 3001.';
+      } else if (error.response?.status === 403) {
+        errorMessage = '❌ Permission denied. Please check your user permissions.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      }
+      
+      alert(errorMessage);
       setLoading(false);
     }
   };

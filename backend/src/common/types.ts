@@ -2,6 +2,8 @@ import { Request } from 'express';
 
 // User roles
 export enum UserRole {
+  ADMIN = 'ADMIN',
+  USER = 'USER',
   SUPER_ADMIN = 'SUPER_ADMIN',
   BUSINESS_USER = 'BUSINESS_USER',
   BRANCH_USER = 'BRANCH_USER',
@@ -26,8 +28,9 @@ export interface User {
 export interface JWTPayload {
   userId: string;
   email: string;
-  role: UserRole;
-  branchIds: string[];
+  role: UserRole | 'ADMIN' | 'USER';
+  branchIds?: string[];
+  isAdmin?: boolean; // Set to true for admin_users
 }
 
 // Authenticated request

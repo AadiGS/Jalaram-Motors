@@ -15,42 +15,43 @@ router.get('/dealers/:id', authenticate, dealerController.findDealerById);
 router.get('/showrooms', authenticate, dealerController.findAllShowrooms);
 router.get('/showrooms/:id', authenticate, dealerController.findShowroomById);
 
-// Protected routes (Admin only - Create/Update/Delete)
+// Protected routes (Admin only - Create/Update/Delete Dealers)
 router.post(
   '/dealers',
   authenticate,
-  authorize('SUPER_ADMIN'),
+  authorize('SUPER_ADMIN', 'ADMIN'),
   dealerController.createDealer
 );
 router.put(
   '/dealers/:id',
   authenticate,
-  authorize('SUPER_ADMIN'),
+  authorize('SUPER_ADMIN', 'ADMIN'),
   dealerController.updateDealer
 );
 router.delete(
   '/dealers/:id',
   authenticate,
-  authorize('SUPER_ADMIN'),
+  authorize('SUPER_ADMIN', 'ADMIN'),
   dealerController.removeDealer
 );
 
+// Showroom routes (Admin and User can manage)
 router.post(
   '/showrooms',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   dealerController.createShowroom
 );
 router.put(
   '/showrooms/:id',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   dealerController.updateShowroom
 );
 router.delete(
   '/showrooms/:id',
   authenticate,
-  authorize('SUPER_ADMIN', 'BUSINESS_USER'),
+  authorize('SUPER_ADMIN', 'BUSINESS_USER', 'ADMIN', 'USER'),
   dealerController.removeShowroom
 );
 
