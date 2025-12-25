@@ -51,6 +51,39 @@ DB_SSL=true
 
 ---
 
+### Step 2b: Or Create Local .env File
+
+If the backend `.env` file doesn't exist, create it:
+
+**File Location:** `/backend/.env`
+
+**Contents:**
+```env
+# Database Configuration
+DB_HOST=db.jwhqsnvqrkvnppetwnbq.supabase.co
+DB_PORT=5432
+DB_NAME=postgres
+DB_USER=postgres
+DB_PASSWORD=YOUR_SUPABASE_PASSWORD_HERE
+DB_SSL=true
+
+# Server Configuration
+PORT=3001
+NODE_ENV=development
+
+# JWT Secrets (generate random strings)
+JWT_SECRET=your-secret-key-here-change-this
+JWT_REFRESH_SECRET=your-refresh-secret-key-here-change-this
+
+# File Upload
+UPLOAD_DIR=./media
+MAX_FILE_SIZE=10485760
+```
+
+**Important:** Replace `YOUR_SUPABASE_PASSWORD_HERE` with your actual Supabase database password!
+
+---
+
 ### Step 3: Start the Backend
 
 Open a terminal and run:
