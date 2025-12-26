@@ -51,6 +51,8 @@
     "ecommerce"
   ],
   "author": "Your Organization",
-  "license": "PROPRIETARY"
+  "license": "PROPRIETARY",
+  "dependencies": {
+    "next": "^16.1.1"
+  }
 }
-

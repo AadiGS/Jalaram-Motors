@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { authLimiter, formLimiter, publicLimiter } from '../common/middleware/rate-limit';
 import authRoutes from '../modules/auth/auth.routes';
 import adminUserRoutes from '../modules/auth/admin-user.routes';
 import categoryRoutes from '../modules/categories/category.routes';
@@ -9,6 +10,7 @@ import flagRoutes from '../modules/flags/flag.routes';
 import settingsRoutes from '../modules/settings/settings.routes';
 import testimonialRoutes from '../modules/testimonials/testimonial.routes';
 import enquiryRoutes from '../modules/enquiries/enquiry.routes';
+import emiRoutes from './emi';
 
 const router = Router();
 
@@ -22,16 +24,24 @@ router.get('/health', (req, res) => {
 });
 
 // API routes
-router.use('/auth', authRoutes);
+// Strict rate limiting for authentication endpoints (login, register, OTP)
+router.use('/auth', authLimiter, authRoutes);
 router.use('/admin-users', adminUserRoutes);
-router.use('/categories', categoryRoutes);
-router.use('/products', productRoutes);
+
+// Public read-heavy routes with lenient rate limiting
+router.use('/categories', publicLimiter, categoryRoutes);
+router.use('/products', publicLimiter, productRoutes);
+router.use('/emi', publicLimiter, emiRoutes);
+router.use('/', publicLimiter, dealerRoutes); // dealers and showrooms
+
+// Form submission routes with moderate rate limiting
+router.use('/enquiries', formLimiter, enquiryRoutes);
+router.use('/testimonials', formLimiter, testimonialRoutes);
+
+// Protected admin routes (API limiter from main.ts applies)
 router.use('/users', userRoutes);
 router.use('/flags', flagRoutes);
 router.use('/settings', settingsRoutes);
-router.use('/testimonials', testimonialRoutes);
-router.use('/enquiries', enquiryRoutes);
-router.use('/', dealerRoutes); // dealers and showrooms
 
 // API info
 router.get('/', (req, res) => {

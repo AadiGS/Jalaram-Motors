@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { db } from '../../common/database';
 import { logger } from '../../common/logger';
+import { appConfig } from '../../config/app.config';
 
 export interface EnquiryData {
   product_id: string;
@@ -41,16 +42,20 @@ export const enquiryService = {
         throw new Error('Product not found');
       }
 
-      // Get showroom emails
+      // Get showroom emails from configured_enquiry_emails array
       const showrooms = await db('product_showrooms')
-        .select('showrooms.email')
+        .select('showrooms.configured_enquiry_emails')
         .leftJoin('showrooms', 'product_showrooms.showroom_id', 'showrooms.id')
         .where('product_showrooms.product_id', data.product_id)
         .where('showrooms.active', true);
 
-      const showroomEmails = showrooms
-        .filter(s => s.email)
-        .map(s => s.email);
+      // Flatten the array of email arrays and filter out nulls
+      const showroomEmails: string[] = [];
+      showrooms.forEach(s => {
+        if (s.configured_enquiry_emails && Array.isArray(s.configured_enquiry_emails)) {
+          showroomEmails.push(...s.configured_enquiry_emails);
+        }
+      });
 
       // Create email recipients list
       const recipients: string[] = [];
@@ -64,7 +69,7 @@ export const enquiryService = {
       }
 
       // Create transporter
-      const transporter = nodemailer.createTransporter({
+      const transporter = nodemailer.createTransport({
         host: settings.smtp_host,
         port: settings.smtp_port || 587,
         secure: settings.smtp_secure || false,
@@ -75,7 +80,7 @@ export const enquiryService = {
       });
 
       // Product URL
-      const productUrl = `http://localhost:3002/products/${product.id}`;
+      const productUrl = `${appConfig.appUrl}/products/${product.id}`;
 
       // Email HTML
       const emailHtml = `

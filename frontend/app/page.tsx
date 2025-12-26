@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Search, Filter, Package, ChevronRight, Menu } from 'lucide-react';
 import api, { getBaseUrl, getApiUrl } from '@/lib/api';
 import axios from 'axios';
-import Carousel from '@/components/Carousel';
+import HeroSearch from '@/components/HeroSearch';
 import Footer from '@/components/Footer';
 import DealerSelector from '@/components/DealerSelector';
 import CategoryTree from '@/components/CategoryTree';
@@ -42,10 +42,13 @@ interface Product {
   price: string | null;
   discounted_price?: string | null;
   short_description: string | null;
+  category_id: string;
   category_name: string;
   dealer_name: string;
   active: boolean;
   sold: boolean;
+  emi_not_available?: boolean;
+  category_emi_disabled?: boolean;
   listing_attributes?: ProductAttribute[];
   default_media?: {
     file_path: string;
@@ -67,6 +70,7 @@ interface FilterableAttribute {
   slug: string;
   data_type: string;
   options?: string[];
+  available_values?: string[];
 }
 
 interface Settings {
@@ -77,8 +81,13 @@ interface Settings {
   enable_enquiry: boolean;
 }
 
+interface EmiSettings {
+  is_enabled: boolean;
+}
+
 export default function HomePage() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [emiSettings, setEmiSettings] = useState<EmiSettings | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [filterableAttributes, setFilterableAttributes] = useState<FilterableAttribute[]>([]);
@@ -87,18 +96,37 @@ export default function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedDealerId, setSelectedDealerId] = useState<string>('');
   const [attributeFilters, setAttributeFilters] = useState<Record<string, string>>({});
+  const [maxPrice, setMaxPrice] = useState<string>('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Read URL params on mount
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const searchParam = params.get('search');
+      const maxPriceParam = params.get('max_price');
+      
+      if (searchParam) setSearch(searchParam);
+      if (maxPriceParam) setMaxPrice(maxPriceParam);
+    }
+  }, []);
+
   // Optimized: Fetch settings and set default dealer
   useEffect(() => {
     const initializeData = async () => {
       try {        
-        const settingsResponse = await axios.get(`${getApiUrl()}/settings`);
+        const [settingsResponse, emiResponse] = await Promise.all([
+          axios.get(`${getApiUrl()}/settings`),
+          axios.get(`${getApiUrl()}/emi/settings`)
+        ]);
+        
         const loadedSettings = settingsResponse.data.data;
-        setSettings(loadedSettings);        
+        setSettings(loadedSettings);
+        setEmiSettings(emiResponse.data);
+        
         // Set default dealer from settings if not already selected
         if (!selectedDealerId && loadedSettings.default_dealer_id) {          setSelectedDealerId(loadedSettings.default_dealer_id);
         }
@@ -158,7 +186,7 @@ export default function HomePage() {
     } else {
       fetchData();
     }
-  }, [selectedCategory, attributeFilters]);
+  }, [selectedCategory, attributeFilters, maxPrice]);
 
   // Scroll to top when page changes
   useEffect(() => {
@@ -171,7 +199,10 @@ export default function HomePage() {
       await Promise.all([
         fetchData(),
         fetchFilterData(),
-      ]);    } catch (error) {    } finally {
+      ]);
+    } catch (error) {
+      console.error('Failed to fetch data:', error);
+    } finally {
       setLoading(false);
     }
   };
@@ -187,6 +218,11 @@ export default function HomePage() {
       visibility: 'public',
       excludeInactiveCategories: true,
     };
+
+    // Add price filter
+    if (maxPrice) {
+      params.price_max = parseInt(maxPrice);
+    }
 
     // Add attribute filters
     Object.entries(attributeFilters).forEach(([key, value]) => {
@@ -301,33 +337,14 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Carousel - Below Header */}
-      <Carousel />
+      {/* Hero Section */}
+      <HeroSearch />
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar - Search & Filters */}
+          {/* Sidebar - Filters */}
           <aside className="lg:w-64 flex-shrink-0">
-            {/* Search Bar */}
-            <div className="bg-white rounded-lg shadow p-4 mb-4">
-              <form onSubmit={handleSearch}>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search all products..."
-                    className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-              </form>
-              <p className="mt-2 text-xs text-gray-500">
-                Search across all products by name, description, or specifications
-              </p>
-            </div>
-
             {/* Filters */}
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-4">
@@ -338,12 +355,14 @@ export default function HomePage() {
                 {/* Clear Filters Button - Show when any filter is active */}
                 {(search || 
                   selectedCategory || 
+                  maxPrice ||
                   Object.keys(attributeFilters).some(key => attributeFilters[key])) && (
                   <button
                     onClick={() => {
                       setSearch('');
                       setSelectedCategory('');
                       setAttributeFilters({});
+                      setMaxPrice('');
                       setPage(1);
                     }}
                     className="px-3 py-1 bg-red-600 text-white rounded-md text-xs font-medium hover:bg-red-700 transition-colors"
@@ -452,6 +471,7 @@ export default function HomePage() {
                       product={product}
                       likesEnabled={settings?.enable_product_likes || false}
                       enquiryEnabled={settings?.enable_enquiry || false}
+                      emiEnabled={emiSettings?.is_enabled || false}
                     />
                   ))}
                 </div>

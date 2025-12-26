@@ -45,47 +45,68 @@ export default function StructuredData({ type = 'organization', data }: Structur
         "streetAddress": showroom.address,
         "addressLocality": showroom.city,
         "addressRegion": showroom.state,
+        "postalCode": showroom.postalCode || "",
         "addressCountry": "IN"
       },
       "telephone": showroom.phone,
       "email": showroom.email,
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": showroom.latitude,
+        "longitude": showroom.longitude
+      }
     }));
 
     return {
       "@context": "https://schema.org",
-      "@type": "Organization",
-      "@id": "http://localhost:3002",
+      "@type": "AutoDealer",
+      "@id": "https://www.yoursite.com",
       "name": settings.site_name,
-      "url": "http://localhost:3002",
+      "url": "https://www.yoursite.com",
       "logo": settings.company_logo_url 
         ? `${getBaseUrl()}${settings.company_logo_url}` 
         : undefined,
-      "description": `Trusted car dealer offering best second hand cars in Gujarat. Quality pre-owned vehicles at affordable prices.`,
+      "description": `Buy certified used cars in Gujarat. Quality pre-owned vehicles with warranty and best prices across Anand, Ahmedabad, and Vadodara.`,
       "sameAs": [],
+      "areaServed": [
+        {
+          "@type": "State",
+          "name": "Gujarat",
+          "containsPlace": [
+            { "@type": "City", "name": "Anand" },
+            { "@type": "City", "name": "Ahmedabad" },
+            { "@type": "City", "name": "Vadodara" },
+            { "@type": "City", "name": "Surat" },
+            { "@type": "City", "name": "Rajkot" }
+          ]
+        }
+      ],
       "contactPoint": dealers.filter((d: any) => d.active).map((dealer: any) => ({
         "@type": "ContactPoint",
         "telephone": dealer.contact_phone,
         "email": dealer.contact_email,
-        "contactType": "customer service",
+        "contactType": "sales",
         "areaServed": "IN-GJ",
-        "availableLanguage": ["English", "Hindi", "Gujarati"]
+        "availableLanguage": ["en-IN", "hi-IN", "gu-IN"]
       })),
-      "location": locations,
+      "location": locations.length > 0 ? locations : undefined,
       "hasOfferCatalog": {
         "@type": "OfferCatalog",
-        "name": "Used & Pre-owned Cars",
+        "name": "Used & Pre-owned Cars in Gujarat",
         "itemListElement": [
           {
             "@type": "Offer",
             "itemOffered": {
-              "@type": "Product",
-              "name": "Second Hand Cars",
-              "category": "Automotive"
+              "@type": "Car",
+              "name": "Certified Pre-Owned Cars",
+              "category": "Used Cars"
             }
           }
         ]
       },
-      "priceRange": "₹₹-₹₹₹₹"
+      "priceRange": "₹₹-₹₹₹₹",
+      "paymentAccepted": ["Cash", "Credit Card", "Debit Card", "EMI"],
+      "currenciesAccepted": "INR"
     };
   };
 
@@ -94,10 +115,15 @@ export default function StructuredData({ type = 'organization', data }: Structur
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": settings.site_name,
-      "url": "http://localhost:3002",
+      "url": "https://www.yoursite.com",
+      "description": "Buy quality used cars in Gujarat. Certified pre-owned vehicles with warranty.",
+      "inLanguage": "en-IN",
       "potentialAction": {
         "@type": "SearchAction",
-        "target": "http://localhost:3002/?search={search_term_string}",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": "https://www.yoursite.com/?search={search_term_string}"
+        },
         "query-input": "required name=search_term_string"
       }
     };
@@ -111,8 +137,8 @@ export default function StructuredData({ type = 'organization', data }: Structur
         {
           "@type": "ListItem",
           "position": 1,
-          "name": "Home",
-          "item": "http://localhost:3002"
+          "name": "Used Cars Gujarat",
+          "item": "https://www.yoursite.com"
         }
       ]
     };

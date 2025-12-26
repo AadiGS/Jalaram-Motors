@@ -274,7 +274,17 @@ export default function DealersPage() {
           <button
             onClick={() => {
               setEditingDealerId(null);
-              setDealerFormData({ name: '', contact_info: { email: '', phone: '' }, active: true });
+              setDealerFormData({ 
+                name: '', 
+                contact_info: { email: '', phone: '' }, 
+                active: true,
+                logo_url: '',
+                about_us_html: '',
+                contact_name: '',
+                contact_address: '',
+                contact_phone: '',
+                contact_email: '',
+              });
               setShowDealerForm(true);
             }}
             className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"

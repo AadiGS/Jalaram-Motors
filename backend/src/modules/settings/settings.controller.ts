@@ -62,6 +62,7 @@ export const settingsController = {
         'watermark_opacity',
         'watermark_color',
         'watermark_font_size',
+        'price_ranges',
       ];
       
       const filteredUpdates: any = {};

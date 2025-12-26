@@ -33,7 +33,6 @@ export default function WelcomePopup() {
           // If it's a reload (F5/Ctrl+R), clear the popup shown flag
           if (navigationType === 'reload') {
             sessionStorage.removeItem(SESSION_KEY);
-            console.log('Hard refresh detected - Welcome popup will show');
           }
         }
       }
@@ -50,7 +49,6 @@ export default function WelcomePopup() {
     // Check if already shown in this session
     const hasShown = sessionStorage.getItem(SESSION_KEY);
     if (hasShown) {
-      console.log('Welcome popup already shown this session');
       return;
     }
 

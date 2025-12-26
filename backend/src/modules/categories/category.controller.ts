@@ -50,6 +50,16 @@ export class CategoryController {
     }
   }
 
+  async getHierarchy(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const { id } = req.params;
+      const hierarchy = await categoryService.getHierarchy(id);
+      res.json(successResponse(hierarchy));
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async create(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const category = await categoryService.create(req.body);

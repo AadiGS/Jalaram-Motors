@@ -18,6 +18,7 @@ interface CategoryAttribute {
   allow_filter: boolean;
   display_order: number;
   unit?: string;
+  icon?: string;
   active: boolean;
 }
 
@@ -35,15 +36,27 @@ export default function CategoryAttributesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    data_type: 'text' | 'number' | 'dropdown' | 'boolean' | 'date' | 'textarea';
+    options: string;
+    is_required: boolean;
+    show_in_listing: boolean;
+    allow_filter: boolean;
+    display_order: number;
+    unit: string;
+    icon: string;
+    active: boolean;
+  }>({
     name: '',
-    data_type: 'text' as const,
+    data_type: 'text',
     options: '',
     is_required: false,
     show_in_listing: false,
     allow_filter: false,
     display_order: 0,
     unit: '',
+    icon: '',
     active: true,
   });
 
@@ -78,6 +91,7 @@ export default function CategoryAttributesPage() {
           ? formData.options.split(',').map((o) => o.trim()).filter(Boolean)
           : undefined,
         unit: formData.unit || undefined,
+        icon: formData.icon || undefined,
       };
 
       if (editingId) {
@@ -97,6 +111,7 @@ export default function CategoryAttributesPage() {
         allow_filter: false,
         display_order: 0,
         unit: '',
+        icon: '',
         active: true,
       });
       fetchData();
@@ -120,6 +135,7 @@ export default function CategoryAttributesPage() {
       allow_filter: attr.allow_filter,
       display_order: attr.display_order,
       unit: attr.unit || '',
+      icon: attr.icon || '',
       active: attr.active,
     });
     setShowForm(true);
@@ -150,6 +166,7 @@ export default function CategoryAttributesPage() {
       allow_filter: false,
       display_order: 0,
       unit: '',
+      icon: '',
       active: true,
     });
   };
@@ -280,6 +297,27 @@ export default function CategoryAttributesPage() {
                     className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     placeholder="e.g., km, liters, kg"
                   />
+                </div>
+              )}
+
+              {formData.show_in_listing && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Icon (optional)
+                    <span className="text-xs text-gray-500 ml-1">- Lucide icon name for product cards</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.icon}
+                    onChange={(e) =>
+                      setFormData({ ...formData, icon: e.target.value })
+                    }
+                    className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="e.g., Calendar, Gauge, Fuel, Settings, Car"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    Common icons: Calendar, Gauge, Fuel, Settings, Car, Users, Cog, Zap, Clock
+                  </p>
                 </div>
               )}
 

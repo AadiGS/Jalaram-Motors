@@ -19,6 +19,7 @@ router.get(
 // Public routes (unauthenticated - only active categories)
 router.get('/public', categoryController.getAll.bind(categoryController));
 router.get('/slug/:slug', categoryController.getBySlug.bind(categoryController));
+router.get('/:id/hierarchy', categoryController.getHierarchy.bind(categoryController));
 
 // Admin routes (authenticated - all categories including inactive)
 router.get(

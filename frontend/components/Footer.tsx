@@ -104,7 +104,7 @@ export default function Footer({ selectedDealerId }: { selectedDealerId?: string
               <ul className="space-y-2" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                 <li style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                   <a href="/" className="text-sm hover:text-white transition-colors" style={{ color: '#d1d5db', textDecoration: 'none' }}>
-                    Home
+                    Used Cars in Gujarat (Anand, Ahmedabad, Vadodara etc.)
                   </a>
                 </li>
                 <li style={{ listStyle: 'none', margin: 0, padding: 0 }}>

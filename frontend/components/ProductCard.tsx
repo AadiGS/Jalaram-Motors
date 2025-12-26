@@ -2,12 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Package, Heart, Send } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
+import { Package, Heart, Mail, ArrowRight, Calculator } from 'lucide-react';
 import axios from 'axios';
 import { getApiUrl, getBaseUrl } from '@/lib/api';
 import { isProductLiked, toggleProductLike } from '@/lib/productLikes';
-import EnquiryModal from './EnquiryModal';
+import ProductEnquiryModal from './ProductEnquiryModal';
 import WatermarkedImage from './WatermarkedImage';
+import EmiCalculatorPopup from './EmiCalculatorPopup';
 
 interface ProductAttribute {
   id: string;
@@ -20,6 +22,7 @@ interface ProductAttribute {
     slug: string;
     data_type: string;
     unit?: string;
+    icon?: string;
   };
 }
 
@@ -36,10 +39,13 @@ interface Product {
   price: string | null;
   discounted_price?: string | null;
   short_description: string | null;
+  category_id: string;
   category_name: string;
   dealer_name: string;
   active: boolean;
   sold: boolean;
+  emi_not_available?: boolean;
+  category_emi_disabled?: boolean;
   likes_count?: number;
   listing_attributes?: ProductAttribute[];
   default_media?: {
@@ -53,13 +59,25 @@ interface ProductCardProps {
   product: Product;
   likesEnabled?: boolean;
   enquiryEnabled?: boolean;
+  emiEnabled?: boolean;
 }
 
-export default function ProductCard({ product, likesEnabled = false, enquiryEnabled = false }: ProductCardProps) {
+// Helper to get icon component from lucide-react
+const getIconComponent = (iconName?: string) => {
+  if (!iconName) return LucideIcons.Package;
+  
+  // @ts-ignore - Dynamic icon lookup
+  const IconComponent = LucideIcons[iconName];
+  return IconComponent || LucideIcons.Package;
+};
+
+export default function ProductCard({ product, likesEnabled = false, enquiryEnabled = false, emiEnabled = false }: ProductCardProps) {
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(product.likes_count || 0);
   const [isUpdating, setIsUpdating] = useState(false);
   const [showEnquiry, setShowEnquiry] = useState(false);
+  const [showEmiCalculator, setShowEmiCalculator] = useState(false);
+  const productUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/products/${product.id}`;
 
   useEffect(() => {
     setLiked(isProductLiked(product.id));
@@ -104,20 +122,58 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
     setShowEnquiry(true);
   };
 
+  const handleEmiClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowEmiCalculator(true);
+  };
+
+  // Get product price for EMI calculation
+  const getProductPrice = (): number => {
+    const priceStr = product.discounted_price && product.discounted_price.trim() !== '' 
+      ? product.discounted_price 
+      : product.price;
+    
+    if (!priceStr) return 0;
+    
+    const numPrice = Number(priceStr);
+    return isNaN(numPrice) ? 0 : numPrice;
+  };
+
+  // Get up to 4 listing attributes (with placeholders if less than 4)
+  const displayAttributes = (() => {
+    const attrs = product.listing_attributes || [];
+    const result = [...attrs];
+    
+    // Add empty placeholders to ensure 4 slots for uniform height
+    while (result.length < 4) {
+      result.push({
+        id: `placeholder-${result.length}`,
+        product_id: product.id,
+        attribute_id: '',
+        value: '',
+        attribute: undefined,
+      });
+    }
+    
+    return result.slice(0, 4);
+  })();
+
   return (
+    <>
     <Link
       href={`/products/${product.id}`}
-      className="bg-white rounded-lg shadow hover:shadow-lg transition-shadow overflow-hidden group"
+      className="group bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 flex flex-col h-full"
     >
-      {/* Product Image */}
-      <div className="relative h-48 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center overflow-hidden">
+      {/* Product Image - 16:9 Aspect Ratio */}
+      <div className="relative aspect-video bg-gray-100 overflow-hidden">
         {product.default_media?.file_path ? (
           product.default_media.file_type === 'image' ? (
             <WatermarkedImage
               src={`${getBaseUrl()}${product.default_media.file_path.startsWith('/') ? '' : '/'}${product.default_media.file_path}`}
               alt={product.title}
               fill
-              className="w-full h-full"
+              className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />
           ) : (
@@ -128,137 +184,167 @@ export default function ProductCard({ product, likesEnabled = false, enquiryEnab
             />
           )
         ) : (
-          <Package className="h-16 w-16 text-gray-400" />
-        )}
-        
-        {/* Active Flags */}
-        {product.active_flags && product.active_flags.length > 0 && (
-          <div className="absolute top-2 left-2 flex flex-wrap gap-1">
-            {product.active_flags.map((flag) => (
-              <span
-                key={flag.id}
-                className="px-2 py-1 text-xs font-semibold rounded shadow-sm"
-                style={{
-                  backgroundColor: flag.flag_color || '#3B82F6',
-                  color: '#FFFFFF',
-                }}
-              >
-                {flag.flag_name}
-              </span>
-            ))}
+          <div className="flex items-center justify-center h-full">
+            <Package className="h-12 w-12 text-gray-300" />
           </div>
         )}
+        
+        {/* Overlay Gradient */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-        {/* Like Button - Top Right Corner */}
-        {likesEnabled && (
-          <button
-            onClick={handleLikeClick}
-            className={`absolute top-2 right-2 p-2 rounded-full shadow-lg transition-all z-10 ${
-              liked
-                ? 'bg-red-500 text-white hover:bg-red-600'
-                : 'bg-white text-gray-600 hover:bg-gray-100'
-            } ${isUpdating ? 'opacity-50 cursor-not-allowed' : ''}`}
-            disabled={isUpdating}
-            title={liked ? 'Unlike' : 'Like'}
-          >
-            <Heart
-              className="h-5 w-5"
-              fill={liked ? 'currentColor' : 'none'}
-            />
-          </button>
-        )}
-      </div>
-
-      {/* Product Info */}
-      <div className="p-4">
-        <div className="flex items-start justify-between mb-2">
-          <h3 className="text-lg font-semibold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-2">
-            {product.title}
-          </h3>
+        {/* Active Flags */}
+        <div className="absolute top-3 left-3 flex flex-wrap gap-2">
+          {product.active_flags?.map((flag) => (
+            <span
+              key={flag.id}
+              className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-sm shadow-sm"
+              style={{
+                backgroundColor: flag.flag_color || '#3B82F6',
+                color: '#FFFFFF',
+              }}
+            >
+              {flag.flag_name}
+            </span>
+          ))}
           {product.sold && (
-            <span className="ml-2 px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">
+            <span className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-sm shadow-sm bg-red-600 text-white">
               SOLD
             </span>
           )}
         </div>
 
-        {product.short_description && (
-          <p className="text-sm text-gray-600 mb-3 line-clamp-2">
-            {product.short_description}
-          </p>
-        )}
-
-        {/* Listing Attributes */}
-        {product.listing_attributes && product.listing_attributes.length > 0 && (
-          <div className="mb-3 space-y-1">
-            {product.listing_attributes.slice(0, 2).map((attr) => (
-              <div key={attr.id} className="flex items-center text-xs text-gray-600">
-                <span className="font-medium text-gray-700 mr-1">
-                  {attr.attribute?.name}:
-                </span>
-                <span>
-                  {attr.value}
-                  {attr.attribute?.unit && ` ${attr.attribute.unit}`}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="flex items-center justify-between">
-          <div>
-            {product.price && (
-              <div className="flex flex-col">
-                {/* Show strikethrough price if discounted price exists and is different */}
-                {product.discounted_price && 
-                 product.discounted_price.trim() !== '' && 
-                 product.discounted_price !== product.price ? (
-                  <>
-                    <p className="text-sm text-gray-500 line-through">
-                      {isNaN(Number(product.price)) ? product.price : `₹${Number(product.price).toLocaleString('en-IN')}`}
-                    </p>
-                    <p className="text-xl font-bold text-green-600">
-                      {isNaN(Number(product.discounted_price)) ? product.discounted_price : `₹${Number(product.discounted_price).toLocaleString('en-IN')}`}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-xl font-bold text-gray-900">
-                    {isNaN(Number(product.price)) ? product.price : `₹${Number(product.price).toLocaleString('en-IN')}`}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-          
-          {/* Like Count */}
-          {likesEnabled && likeCount > 0 && (
-            <div className="flex items-center text-sm text-gray-500">
-              <Heart className="h-4 w-4 mr-1" fill="currentColor" />
-              <span>{likeCount.toLocaleString('en-IN')}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Enquiry Button */}
-        {enquiryEnabled && (
+        {/* Like Button */}
+        {likesEnabled && (
           <button
-            onClick={handleEnquiryClick}
-            className="mt-3 w-full flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+            onClick={handleLikeClick}
+            className={`absolute top-3 right-3 p-2 rounded-full shadow-lg backdrop-blur-sm transition-all z-10 ${
+              liked
+                ? 'bg-red-500 text-white'
+                : 'bg-white/90 text-gray-600 hover:bg-white'
+            }`}
+            disabled={isUpdating}
           >
-            <Send className="h-4 w-4 mr-2" />
-            Enquire Now
+            <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} />
           </button>
         )}
       </div>
 
-      {/* Enquiry Modal */}
-      <EnquiryModal
+      {/* Product Info */}
+      <div className="p-5 flex flex-col flex-grow">
+        <div className="mb-4">
+          <h3 className="text-lg font-bold text-primary group-hover:text-accent transition-colors line-clamp-1 font-heading">
+            {product.title}
+          </h3>
+          <p className="text-sm text-gray-500 line-clamp-1 mt-1">
+            {product.short_description || product.category_name}
+          </p>
+        </div>
+
+        {/* Quick Specs Grid - Always 4 slots for uniform height */}
+        <div className="grid grid-cols-2 gap-y-3 gap-x-4 mb-5 text-xs text-gray-600">
+          {displayAttributes.map((attr, index) => {
+            if (!attr.attribute) {
+              // Empty placeholder
+              return (
+                <div key={`placeholder-${index}`} className="flex items-center gap-2 opacity-0">
+                  <LucideIcons.Package className="h-3.5 w-3.5 text-accent" />
+                  <span>-</span>
+                </div>
+              );
+            }
+
+            const IconComponent = getIconComponent(attr.attribute.icon);
+            const displayValue = attr.attribute.unit 
+              ? `${attr.value} ${attr.attribute.unit}`
+              : attr.value;
+
+            return (
+              <div key={attr.id} className="flex items-center gap-2">
+                <IconComponent className="h-3.5 w-3.5 text-accent flex-shrink-0" />
+                <span className="truncate">{displayValue}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-auto pt-4 border-t border-gray-100">
+          <div className="flex items-end justify-between mb-4">
+            <div>
+              {product.price && (
+                <div className="flex flex-col">
+                  {product.discounted_price && 
+                   product.discounted_price.trim() !== '' && 
+                   product.discounted_price !== product.price ? (
+                    <>
+                      <span className="text-xs text-gray-400 line-through mb-0.5">
+                        {isNaN(Number(product.price)) ? product.price : `₹${Number(product.price).toLocaleString('en-IN')}`}
+                      </span>
+                      <span className="text-xl font-bold text-primary">
+                        {isNaN(Number(product.discounted_price)) ? product.discounted_price : `₹${Number(product.discounted_price).toLocaleString('en-IN')}`}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-xl font-bold text-primary">
+                      {isNaN(Number(product.price)) ? product.price : `₹${Number(product.price).toLocaleString('en-IN')}`}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            {emiEnabled && getProductPrice() > 0 && !product.emi_not_available && !product.category_emi_disabled && (
+              <button
+                onClick={handleEmiClick}
+                className="text-xs font-medium text-accent hover:underline cursor-pointer flex items-center gap-1"
+              >
+                <Calculator className="h-3.5 w-3.5" />
+                Calculate EMI
+              </button>
+            )}
+          </div>
+
+          {/* Action Buttons */}
+          <div className={enquiryEnabled ? "grid grid-cols-2 gap-3" : "grid grid-cols-1"}>
+            {enquiryEnabled && (
+              <button
+                onClick={handleEnquiryClick}
+                className="flex items-center justify-center px-3 py-2 border border-primary text-primary rounded-lg text-sm font-medium hover:bg-primary hover:text-white transition-colors"
+              >
+                <Mail className="h-4 w-4 mr-2" />
+                Enquire Now
+              </button>
+            )}
+            <button
+              className="flex items-center justify-center px-3 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-light transition-colors"
+            >
+              Details
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </Link>
+
+    {/* Product Enquiry Modal - Outside Link to prevent navigation */}
+    {showEnquiry && (
+      <ProductEnquiryModal
         isOpen={showEnquiry}
         onClose={() => setShowEnquiry(false)}
         productId={product.id}
         productName={product.title}
+        productUrl={productUrl}
       />
-    </Link>
+    )}
+
+    {/* EMI Calculator Popup */}
+    {showEmiCalculator && (
+      <EmiCalculatorPopup
+        productPrice={getProductPrice()}
+        productName={product.title}
+        onClose={() => setShowEmiCalculator(false)}
+      />
+    )}
+    </>
   );
 }
 

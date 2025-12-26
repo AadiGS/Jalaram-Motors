@@ -17,9 +17,13 @@ export async function up(knex: Knex): Promise<void> {
   `);
 
   // Add product_meta column to store product details when product is deleted
-  await knex.schema.alterTable('enquiries', (table) => {
-    table.jsonb('product_meta').nullable().comment('Stores product details (title, price, category) when product is deleted');
-  });
+  const hasProductMeta = await knex.schema.hasColumn('enquiries', 'product_meta');
+  
+  if (!hasProductMeta) {
+    await knex.schema.alterTable('enquiries', (table) => {
+      table.jsonb('product_meta').nullable().comment('Stores product details (title, price, category) when product is deleted');
+    });
+  }
 }
 
 export async function down(knex: Knex): Promise<void> {

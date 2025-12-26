@@ -79,6 +79,7 @@ export default function EditProductPage() {
     quantity: '',
     visibility: 'public',
     active: true,
+    emi_not_available: false,
   });
 
   useEffect(() => {
@@ -111,6 +112,7 @@ export default function EditProductPage() {
         quantity: product.quantity?.toString() || '',
         visibility: product.visibility || 'public',
         active: product.active !== undefined ? product.active : true,
+        emi_not_available: product.emi_not_available || false,
       });
 
       setCategories(categoriesRes.data.data || []);
@@ -571,6 +573,18 @@ export default function EditProductPage() {
                   className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                 />
                 <span className="ml-2 text-sm text-gray-700">Active</span>
+              </label>
+            </div>
+
+            <div>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={formData.emi_not_available}
+                  onChange={(e) => setFormData({ ...formData, emi_not_available: e.target.checked })}
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                />
+                <span className="ml-2 text-sm text-gray-700">EMI Not Available</span>
               </label>
             </div>
 

@@ -56,7 +56,6 @@ export default function TestimonialCarousel() {
         loadedCount++;
         if (loadedCount === totalImages) {
           setImagesLoaded(true);
-          console.log('All testimonial images preloaded');
         }
       };
       img.onerror = () => {
@@ -83,7 +82,6 @@ export default function TestimonialCarousel() {
 
     // Get the delay in seconds, default to 5 if not set
     const delaySeconds = settings?.testimonial_delay_seconds || 5;
-    console.log('TestimonialCarousel - Setting interval with delay:', delaySeconds, 'seconds');
 
     // Auto-scroll to next testimonial with smooth transition
     intervalRef.current = setInterval(() => {
@@ -106,7 +104,6 @@ export default function TestimonialCarousel() {
   const fetchSettings = async () => {
     try {
       const response = await axios.get(`${getApiUrl()}/settings`);
-      console.log('TestimonialCarousel - Settings fetched:', response.data.data);
       setSettings(response.data.data);
     } catch (error) {
       console.error('Failed to fetch settings:', error);
@@ -116,7 +113,6 @@ export default function TestimonialCarousel() {
   const fetchTestimonials = async () => {
     try {
       const response = await axios.get(`${getApiUrl()}/testimonials`);
-      console.log('TestimonialCarousel - Testimonials fetched:', response.data.data);
       setTestimonials(response.data.data || []);
     } catch (error) {
       console.error('Failed to fetch testimonials:', error);
@@ -155,7 +151,6 @@ export default function TestimonialCarousel() {
   }
   
   if (!settings.enable_testimonials || testimonials.length === 0) {
-    console.log('TestimonialCarousel - Not rendering. Enabled:', settings.enable_testimonials, 'Count:', testimonials.length);
     return null;
   }
 

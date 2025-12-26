@@ -1,0 +1,18 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
+  "devCommand": "npm run dev",
+  "installCommand": "npm install",
+  "framework": "nextjs",
+  "regions": ["sin1"],
+  "env": {
+    "NEXT_PUBLIC_API_URL": {
+      "description": "Backend API URL (e.g., https://api.yourdomain.com/api)",
+      "required": true
+    },
+    "NEXT_PUBLIC_SITE_URL": {
+      "description": "Public site URL (e.g., https://yourdomain.com)",
+      "required": true
+    }
+  }
+}

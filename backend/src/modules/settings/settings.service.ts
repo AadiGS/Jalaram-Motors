@@ -30,6 +30,9 @@ export interface Settings {
   smtp_password: string | null;
   smtp_from_email: string | null;
   smtp_from_name: string | null;
+  enquiry_email_subject: string;
+  enquiry_email_body: string;
+  enquiry_thank_you_message: string;
   enable_watermark: boolean;
   watermark_text: string;
   watermark_position_horizontal: 'left' | 'center' | 'right';
@@ -37,6 +40,7 @@ export interface Settings {
   watermark_opacity: number;
   watermark_color: string;
   watermark_font_size: number;
+  price_ranges: string;
   created_at: string;
   updated_at: string;
 }
@@ -64,6 +68,26 @@ export const settingsService = {
           enable_enquiry: false,
           smtp_port: 587,
           smtp_secure: true,
+          enquiry_email_subject: 'Product Enquiry: {PRODUCT_NAME}',
+          enquiry_email_body: `<!DOCTYPE html>
+<html>
+<head><title>Product Enquiry</title></head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+  <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+    <h2 style="color: #2563eb;">New Product Enquiry</h2>
+    <p>You have received a new enquiry for:</p>
+    <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0;">
+      <a href="{PRODUCT_URL}" style="color: #2563eb; text-decoration: none; font-size: 16px; font-weight: bold;">{PRODUCT_NAME}</a>
+    </div>
+    <h3>Customer Details:</h3>
+    <p><strong>Name:</strong> {CUSTOMER_NAME}</p>
+    <p><strong>Email:</strong> {CUSTOMER_EMAIL}</p>
+    <p><strong>Phone:</strong> {CUSTOMER_PHONE}</p>
+    <p><strong>Message:</strong><br>{CUSTOMER_MESSAGE}</p>
+  </div>
+</body>
+</html>`,
+          enquiry_thank_you_message: 'Thank you for your enquiry! We will contact you soon.',
           enable_watermark: false,
           watermark_text: 'Jalaram Motors',
           watermark_position_horizontal: 'right',
@@ -71,6 +95,13 @@ export const settingsService = {
           watermark_opacity: 50,
           watermark_color: '#ffffff',
           watermark_font_size: 16,
+          price_ranges: JSON.stringify([
+            { label: "Under ₹ 5 Lakh", value: 500000 },
+            { label: "Under ₹ 10 Lakh", value: 1000000 },
+            { label: "Under ₹ 20 Lakh", value: 2000000 },
+            { label: "Under ₹ 50 Lakh", value: 5000000 },
+            { label: "Above ₹ 1 Crore", value: 10000000 }
+          ]),
         }).returning('*');
         
         return newSettings;

@@ -273,6 +273,7 @@ export interface CategoryAttribute {
   allow_filter: boolean; // Show in filter sidebar on user-facing site
   display_order: number;
   unit?: string; // e.g., "km", "liters", "kg"
+  icon?: string; // Icon name (e.g., 'Calendar', 'Gauge', 'Fuel', 'Settings')
   active: boolean;
   created_at: Date;
   updated_at: Date;

@@ -16,6 +16,10 @@ interface Category {
   product_count?: number;
 }
 
+type CategoryWithChildren = Category & {
+  children: CategoryWithChildren[];
+};
+
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,6 +31,7 @@ export default function CategoriesPage() {
     description: '',
     parent_category_id: '',
     active: true,
+    emi_not_available: false,
   });
 
   useEffect(() => {
@@ -45,9 +50,9 @@ export default function CategoriesPage() {
   };
 
   // Build tree structure for nested display
-  const buildCategoryTree = () => {
-    const categoryMap = new Map<string, Category & { children: Category[] }>();
-    const rootCategories: (Category & { children: Category[] })[] = [];
+  const buildCategoryTree = (): CategoryWithChildren[] => {
+    const categoryMap = new Map<string, CategoryWithChildren>();
+    const rootCategories: CategoryWithChildren[] = [];
 
     // First pass: create map with children array
     categories.forEach((cat) => {
@@ -75,7 +80,7 @@ export default function CategoriesPage() {
 
   // Flatten tree for display with indentation levels
   const flattenTree = (
-    tree: (Category & { children: Category[] })[],
+    tree: CategoryWithChildren[],
     level = 0
   ): (Category & { level: number })[] => {
     const result: (Category & { level: number })[] = [];
@@ -97,6 +102,7 @@ export default function CategoriesPage() {
       description: category.description || '',
       parent_category_id: category.parent_category_id || '',
       active: category.active,
+      emi_not_available: (category as any).emi_not_available || false,
     });
     setShowForm(true);
     setError(null);
@@ -120,7 +126,7 @@ export default function CategoriesPage() {
         });
       }
       setShowForm(false);
-      setFormData({ name: '', description: '', parent_category_id: '' });
+      setFormData({ name: '', description: '', parent_category_id: '', active: true, emi_not_available: false });
       setEditingId(null);
       setError(null);
       fetchCategories();
@@ -269,6 +275,25 @@ export default function CategoriesPage() {
               </p>
             </div>
 
+            <div>
+              <label className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  checked={formData.emi_not_available}
+                  onChange={(e) =>
+                    setFormData({ ...formData, emi_not_available: e.target.checked })
+                  }
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                />
+                <span className="text-sm font-medium text-gray-700">
+                  EMI Not Available
+                </span>
+              </label>
+              <p className="mt-1 text-xs text-gray-500">
+                Products in this category will not show EMI calculator option
+              </p>
+            </div>
+
             <div className="flex justify-end space-x-3">
                   <button
                     type="button"
@@ -276,7 +301,7 @@ export default function CategoriesPage() {
                       setShowForm(false);
                       setError(null);
                       setEditingId(null);
-                      setFormData({ name: '', description: '', parent_category_id: '', active: true });
+                      setFormData({ name: '', description: '', parent_category_id: '', active: true, emi_not_available: false });
                     }}
                     className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
                   >
@@ -307,7 +332,7 @@ export default function CategoriesPage() {
         <button
           onClick={() => {
             setEditingId(null);
-            setFormData({ name: '', description: '', parent_category_id: '', active: true });
+            setFormData({ name: '', description: '', parent_category_id: '', active: true, emi_not_available: false });
             setShowForm(true);
             setError(null);
           }}

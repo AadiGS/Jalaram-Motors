@@ -36,6 +36,9 @@ interface Settings {
   smtp_password: string | null;
   smtp_from_email: string | null;
   smtp_from_name: string | null;
+  enquiry_email_subject: string;
+  enquiry_email_body: string;
+  enquiry_thank_you_message: string;
   enable_watermark: boolean;
   watermark_text: string;
   watermark_position_horizontal: 'left' | 'center' | 'right';
@@ -43,6 +46,7 @@ interface Settings {
   watermark_opacity: number;
   watermark_color: string;
   watermark_font_size: number;
+  price_ranges: string | { label: string; value: number }[];
 }
 
 interface Dealer {
@@ -59,7 +63,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [dealers, setDealers] = useState<Dealer[]>([]);
-  const [activeTab, setActiveTab] = useState<'general' | 'carousel' | 'footer' | 'features' | 'testimonials' | 'popup' | 'smtp' | 'watermark'>(
+  const [activeTab, setActiveTab] = useState<'general' | 'carousel' | 'footer' | 'features' | 'testimonials' | 'popup' | 'smtp' | 'watermark' | 'emi'>(
     isAdmin ? 'general' : 'carousel' // Non-admin users default to carousel tab
   );
 
@@ -260,6 +264,18 @@ export default function SettingsPage() {
           )}
           {isAdmin && (
             <button
+              onClick={() => setActiveTab('emi')}
+              className={`${
+                activeTab === 'emi'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
+            >
+              EMI Settings
+            </button>
+          )}
+          {isAdmin && (
+            <button
               onClick={() => setActiveTab('footer')}
               className={`${
                 activeTab === 'footer'
@@ -394,6 +410,73 @@ export default function SettingsPage() {
                 </label>
                 <p className="mt-1 text-sm text-gray-500 ml-6">
                   When enabled, customers can like products. A heart icon will appear on each product card, and like counts will be visible.
+                </p>
+              </div>
+
+              {/* Price Ranges */}
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Search Price Ranges
+                </label>
+                <div className="space-y-2">
+                  {(() => {
+                    const ranges = typeof settings.price_ranges === 'string' 
+                      ? JSON.parse(settings.price_ranges || '[]')
+                      : settings.price_ranges || [];
+                    
+                    return ranges.map((range: any, index: number) => (
+                      <div key={index} className="flex gap-2 items-center">
+                        <input
+                          type="text"
+                          placeholder="Label (e.g., Under ₹ 5 Lakh)"
+                          value={range.label}
+                          onChange={(e) => {
+                            const newRanges = [...ranges];
+                            newRanges[index] = { ...range, label: e.target.value };
+                            setSettings({ ...settings, price_ranges: JSON.stringify(newRanges) });
+                          }}
+                          className="flex-1 border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                        />
+                        <input
+                          type="number"
+                          placeholder="Value"
+                          value={range.value}
+                          onChange={(e) => {
+                            const newRanges = [...ranges];
+                            newRanges[index] = { ...range, value: parseInt(e.target.value) || 0 };
+                            setSettings({ ...settings, price_ranges: JSON.stringify(newRanges) });
+                          }}
+                          className="w-40 border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newRanges = ranges.filter((_: any, i: number) => i !== index);
+                            setSettings({ ...settings, price_ranges: JSON.stringify(newRanges) });
+                          }}
+                          className="px-3 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ));
+                  })()}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ranges = typeof settings.price_ranges === 'string' 
+                        ? JSON.parse(settings.price_ranges || '[]')
+                        : settings.price_ranges || [];
+                      ranges.push({ label: '', value: 0 });
+                      setSettings({ ...settings, price_ranges: JSON.stringify(ranges) });
+                    }}
+                    className="mt-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                  >
+                    Add Price Range
+                  </button>
+                </div>
+                <p className="mt-1 text-sm text-gray-500">
+                  Configure price range options for the search widget. Customers will be able to filter products by these price ranges.
                 </p>
               </div>
             </div>
@@ -708,6 +791,89 @@ export default function SettingsPage() {
                     </li>
                   </ul>
                 </div>
+
+                <div className="border-t pt-6 mt-6">
+                  <h4 className="text-base font-medium text-gray-900 mb-4">Product Enquiry Email Template</h4>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Customize the email that customers receive when they submit a product enquiry
+                  </p>
+
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Email Subject
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.enquiry_email_subject || 'Product Enquiry: {PRODUCT_NAME}'}
+                      onChange={(e) => setSettings({ ...settings, enquiry_email_subject: e.target.value })}
+                      className="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="Product Enquiry: {PRODUCT_NAME}"
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                      Available variables: <code className="bg-gray-100 px-1 py-0.5 rounded">{'{PRODUCT_NAME}'}</code>, <code className="bg-gray-100 px-1 py-0.5 rounded">{'{PRODUCT_URL}'}</code>
+                    </p>
+                  </div>
+
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Email Body (HTML Format)
+                    </label>
+                    <textarea
+                      value={settings.enquiry_email_body || ''}
+                      onChange={(e) => setSettings({ ...settings, enquiry_email_body: e.target.value })}
+                      rows={12}
+                      className="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
+                      placeholder={`<!DOCTYPE html>
+<html>
+<head><title>Product Enquiry</title></head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+  <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+    <h2 style="color: #2563eb;">New Product Enquiry</h2>
+    <p>You have received a new enquiry for:</p>
+    <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0;">
+      <a href="{PRODUCT_URL}" style="color: #2563eb; text-decoration: none; font-size: 16px; font-weight: bold;">{PRODUCT_NAME}</a>
+    </div>
+    <h3>Customer Details:</h3>
+    <p><strong>Name:</strong> {CUSTOMER_NAME}</p>
+    <p><strong>Email:</strong> {CUSTOMER_EMAIL}</p>
+    <p><strong>Phone:</strong> {CUSTOMER_PHONE}</p>
+    <p><strong>Message:</strong><br>{CUSTOMER_MESSAGE}</p>
+  </div>
+</body>
+</html>`}
+                    />
+                    <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                      <p className="text-sm font-medium text-blue-900 mb-2">Available Variables:</p>
+                      <div className="grid grid-cols-2 gap-2 text-xs text-blue-700">
+                        <div><code className="bg-white px-2 py-1 rounded">{'{PRODUCT_URL}'}</code> - Product page link</div>
+                        <div><code className="bg-white px-2 py-1 rounded">{'{PRODUCT_NAME}'}</code> - Product title</div>
+                        <div><code className="bg-white px-2 py-1 rounded">{'{CUSTOMER_NAME}'}</code> - Customer's name</div>
+                        <div><code className="bg-white px-2 py-1 rounded">{'{CUSTOMER_EMAIL}'}</code> - Customer's email</div>
+                        <div><code className="bg-white px-2 py-1 rounded">{'{CUSTOMER_PHONE}'}</code> - Customer's phone</div>
+                        <div><code className="bg-white px-2 py-1 rounded">{'{CUSTOMER_MESSAGE}'}</code> - Customer's message</div>
+                      </div>
+                      <p className="text-xs text-blue-600 mt-2">
+                        These variables will be automatically replaced with actual values when the email is sent.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Thank You Message
+                    </label>
+                    <textarea
+                      value={settings.enquiry_thank_you_message || 'Thank you for your enquiry! We will contact you soon.'}
+                      onChange={(e) => setSettings({ ...settings, enquiry_thank_you_message: e.target.value })}
+                      rows={3}
+                      className="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="Thank you for your enquiry! We will contact you soon."
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                      This message will be shown to customers after they submit an enquiry.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -885,7 +1051,7 @@ export default function SettingsPage() {
                             settings.watermark_position_vertical === 'center' ? '50%' : '1rem',
                           [settings.watermark_position_horizontal === 'left' ? 'left' : settings.watermark_position_horizontal === 'right' ? 'right' : 'left']: 
                             settings.watermark_position_horizontal === 'center' ? '50%' : '1rem',
-                          transform: settings.watermark_position_vertical === 'center' || settings.watermark_position_horizontal === 'center' 
+                          transform: settings.watermark_position_vertical === 'center' && settings.watermark_position_horizontal === 'center' 
                             ? 'translate(-50%, -50%)' 
                             : settings.watermark_position_vertical === 'center' 
                             ? 'translateY(-50%)' 
@@ -1050,6 +1216,24 @@ export default function SettingsPage() {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* EMI Settings Tab */}
+        {isAdmin && activeTab === 'emi' && (
+          <div className="bg-white shadow rounded-lg p-6">
+            <div className="mb-4">
+              <h2 className="text-xl font-semibold mb-2">EMI Settings</h2>
+              <p className="text-gray-600">
+                Manage EMI calculator settings, banks, and interest configurations.
+              </p>
+              <a 
+                href="/dashboard/settings/emi" 
+                className="inline-block mt-4 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
+              >
+                Open EMI Settings Manager
+              </a>
             </div>
           </div>
         )}

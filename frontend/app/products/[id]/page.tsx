@@ -7,21 +7,28 @@ import {
   ArrowLeft,
   Package,
   MapPin,
-  Phone,
   Mail,
-  Calendar,
   Send,
   Heart,
   ChevronLeft,
   ChevronRight,
   X,
+  Shield,
+  CheckCircle,
+  Clock,
+  Share2,
+  Maximize2,
+  MessageCircle,
+  Calculator
 } from 'lucide-react';
 import api from '@/lib/api';
 import axios from 'axios';
 import { getApiUrl, getBaseUrl } from '@/lib/api';
 import { isProductLiked, toggleProductLike } from '@/lib/productLikes';
-import EnquiryModal from '@/components/EnquiryModal';
+import ProductEnquiryModal from '@/components/ProductEnquiryModal';
 import WatermarkedImage from '@/components/WatermarkedImage';
+import { getWatermarkSettings } from '@/lib/settingsCache';
+import EmiCalculatorPopup from '@/components/EmiCalculatorPopup';
 
 interface ProductAttribute {
   id: string;
@@ -63,6 +70,7 @@ interface Product {
   discounted_price?: string | null;
   short_description: string | null;
   long_description: string | null;
+  category_id: string;
   category_name: string;
   dealer_name: string;
   sku: string | null;
@@ -70,6 +78,7 @@ interface Product {
   quantity: number | null;
   sold: boolean;
   active: boolean;
+  emi_not_available?: boolean;
   likes_count?: number;
   attributes?: ProductAttribute[];
   media?: Media[];
@@ -88,11 +97,27 @@ interface Settings {
   enable_enquiry: boolean;
 }
 
+interface EmiSettings {
+  is_enabled: boolean;
+}
+
+interface WatermarkSettings {
+  enable_watermark: boolean;
+  watermark_text: string;
+  watermark_position_horizontal: 'left' | 'center' | 'right';
+  watermark_position_vertical: 'top' | 'center' | 'bottom';
+  watermark_opacity: number;
+  watermark_color: string;
+  watermark_font_size: number;
+}
+
 export default function ProductDetailsPage() {
   const params = useParams();
   const router = useRouter();
   const [product, setProduct] = useState<Product | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [emiSettings, setEmiSettings] = useState<EmiSettings | null>(null);
+  const [categoryHierarchy, setCategoryHierarchy] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showEnquiryForm, setShowEnquiryForm] = useState(false);
   const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
@@ -100,6 +125,9 @@ export default function ProductDetailsPage() {
   const [likeCount, setLikeCount] = useState(0);
   const [isUpdatingLike, setIsUpdatingLike] = useState(false);
   const [showImagePopup, setShowImagePopup] = useState(false);
+  const [watermarkSettings, setWatermarkSettings] = useState<WatermarkSettings | null>(null);
+  const [showEmiCalculator, setShowEmiCalculator] = useState(false);
+  const productUrl = typeof window !== 'undefined' ? `${window.location.origin}/products/${params.id}` : '';
 
   useEffect(() => {
     let isMounted = true;
@@ -107,14 +135,27 @@ export default function ProductDetailsPage() {
     const fetchData = async () => {
       if (params.id) {
         try {
-          const [productRes, settingsRes] = await Promise.all([
+          const [productRes, settingsRes, emiRes] = await Promise.all([
             api.get(`/products/${params.id}`),
-            axios.get(`${getApiUrl()}/settings`)
+            axios.get(`${getApiUrl()}/settings`),
+            axios.get(`${getApiUrl()}/emi/settings`)
           ]);
           
           if (isMounted) {
-            setProduct(productRes.data.data);
+            const productData = productRes.data.data;
+            setProduct(productData);
             setSettings(settingsRes.data.data);
+            setEmiSettings(emiRes.data);
+
+            // Fetch category hierarchy if product has category
+            if (productData.category_id) {
+              try {
+                const categoryRes = await axios.get(`${getApiUrl()}/categories/${productData.category_id}/hierarchy`);
+                setCategoryHierarchy(categoryRes.data.data || []);
+              } catch (err) {
+                console.error('Failed to fetch category hierarchy:', err);
+              }
+            }
           }
         } catch (error) {
           console.error('Failed to fetch data:', error);
@@ -140,6 +181,20 @@ export default function ProductDetailsPage() {
     }
   }, [product]);
 
+  useEffect(() => {
+    const loadWatermarkSettings = async () => {
+      try {
+        const settings = await getWatermarkSettings();
+        if (settings) {
+          setWatermarkSettings(settings);
+        }
+      } catch (error) {
+        console.error('Failed to load watermark settings:', error);
+      }
+    };
+    loadWatermarkSettings();
+  }, []);
+
   const handlePreviousImage = () => {
     if (!product?.media || product.media.length === 0) return;
     setSelectedMediaIndex((prev) => 
@@ -152,6 +207,26 @@ export default function ProductDetailsPage() {
     setSelectedMediaIndex((prev) => 
       prev === product.media!.length - 1 ? 0 : prev + 1
     );
+  };
+
+  // Check if EMI is available for this product
+  const isEmiAvailable = (): boolean => {
+    // EMI must be enabled in settings
+    if (!emiSettings?.is_enabled) return false;
+    
+    // Product must have a valid price
+    if (!product?.price || product.sold) return false;
+    
+    // Check if product has emi_not_available flag
+    if (product.emi_not_available) return false;
+    
+    // Check category hierarchy - if any category in hierarchy has emi_not_available, EMI is not available
+    if (categoryHierarchy && categoryHierarchy.length > 0) {
+      const hasEmiDisabledCategory = categoryHierarchy.some((cat: any) => cat.emi_not_available === true);
+      if (hasEmiDisabledCategory) return false;
+    }
+    
+    return true;
   };
 
   const handleImageClick = () => {
@@ -197,6 +272,8 @@ export default function ProductDetailsPage() {
       }
     };
   }, [showImagePopup, selectedMediaIndex]);
+
+  const [showLightbox, setShowLightbox] = useState(false);
 
   const handleLikeClick = async () => {
     if (isUpdatingLike || !product) return;
@@ -294,110 +371,84 @@ export default function ProductDetailsPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <header className="bg-white shadow-sm sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <Link
             href="/"
-            className="inline-flex items-center text-gray-700 hover:text-gray-900"
+            className="inline-flex items-center text-gray-700 hover:text-primary transition-colors"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Catalog
           </Link>
+          <div className="flex items-center gap-4">
+            <button className="text-gray-500 hover:text-primary transition-colors">
+              <Share2 className="h-5 w-5" />
+            </button>
+            {settings?.enable_product_likes && (
+              <button
+                onClick={handleLikeClick}
+                className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all ${
+                  liked
+                    ? 'bg-red-50 text-red-600'
+                    : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                }`}
+                disabled={isUpdatingLike}
+              >
+                <Heart className={`h-5 w-5 ${liked ? 'fill-current' : ''}`} />
+                <span className="text-sm font-medium">{likeCount}</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
       {/* Product Details */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-8">
-            {/* Product Media Gallery */}
-            <div className="space-y-4">
-              {/* Main Media Display */}
-              <div 
-                className="relative aspect-square bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center overflow-hidden cursor-pointer"
-                onClick={handleImageClick}
-              >
-                {product.media && product.media.length > 0 ? (
-                  product.media[selectedMediaIndex].file_type === 'image' ? (
-                    <WatermarkedImage
-                      src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
-                      alt={product.title}
-                      fill
-                      className="w-full h-full"
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                      priority
-                    />
-                  ) : (
-                    <video
-                      src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
-                      controls
-                      className="w-full h-full object-cover"
-                      onClick={(e) => e.stopPropagation()}
-                    />
-                  )
-                ) : (
-                  <Package className="h-32 w-32 text-gray-400" />
-                )}
-                
-                {/* Navigation Arrows */}
-                {product.media && product.media.length > 1 && (
-                  <>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handlePreviousImage();
-                      }}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full shadow-lg transition-all z-10"
-                      aria-label="Previous image"
-                    >
-                      <ChevronLeft className="h-6 w-6 text-gray-800" />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleNextImage();
-                      }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full shadow-lg transition-all z-10"
-                      aria-label="Next image"
-                    >
-                      <ChevronRight className="h-6 w-6 text-gray-800" />
-                    </button>
-                  </>
-                )}
-                
-                {/* Like Button */}
-                {settings?.enable_product_likes && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleLikeClick();
-                    }}
-                    className={`absolute top-4 right-4 p-3 rounded-full shadow-lg transition-all z-10 ${
-                      liked
-                        ? 'bg-red-500 text-white hover:bg-red-600'
-                        : 'bg-white text-gray-600 hover:bg-gray-100'
-                    } ${isUpdatingLike ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    disabled={isUpdatingLike}
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
+            {/* Product Media Gallery - Mosaic Layout */}
+            <div className="p-6 lg:p-8 bg-gray-50">
+              {product.media && product.media.length > 0 ? (
+                <div className="grid grid-cols-4 grid-rows-4 gap-2 h-[400px] lg:h-[500px]">
+                  {/* Main Image (Large) */}
+                  <div 
+                    className="col-span-4 row-span-3 relative rounded-xl overflow-hidden cursor-pointer group shadow-sm"
+                    onClick={() => setShowLightbox(true)}
                   >
-                    <Heart
-                      className="h-6 w-6"
-                      fill={liked ? 'currentColor' : 'none'}
-                    />
-                  </button>
-                )}
-              </div>
+                    {product.media[selectedMediaIndex].file_type === 'image' ? (
+                      <WatermarkedImage
+                        src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
+                        alt={product.title}
+                        fill
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        priority
+                      />
+                    ) : (
+                      <video
+                        src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
+                        controls
+                        className="w-full h-full object-cover"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
+                    <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <span className="bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 shadow-lg">
+                        <Maximize2 className="h-3 w-3" />
+                        View Fullscreen
+                      </span>
+                    </div>
+                  </div>
 
-              {/* Thumbnail Strip */}
-              {product.media && product.media.length > 1 && (
-                <div className="grid grid-cols-4 gap-2">
-                  {product.media.map((media, index) => (
-                    <button
+                  {/* Thumbnails (Bottom Row) */}
+                  {product.media.slice(0, 4).map((media, index) => (
+                    <div
                       key={media.id}
                       onClick={() => setSelectedMediaIndex(index)}
-                      className={`aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                      className={`col-span-1 row-span-1 relative rounded-lg overflow-hidden cursor-pointer transition-all ${
                         selectedMediaIndex === index
-                          ? 'border-blue-500 ring-2 ring-blue-200'
-                          : 'border-gray-200'
+                          ? 'ring-2 ring-accent ring-offset-2'
+                          : 'opacity-70 hover:opacity-100'
                       }`}
                     >
                       {media.file_type === 'image' ? (
@@ -405,27 +456,54 @@ export default function ProductDetailsPage() {
                           src={`${getBaseUrl()}${media.file_path.startsWith('/') ? '' : '/'}${media.file_path}`}
                           alt={`${product.title} - ${index + 1}`}
                           fill
-                          className="w-full h-full"
-                          sizes="(max-width: 768px) 25vw, 15vw"
+                          className="w-full h-full object-cover"
+                          sizes="25vw"
                         />
                       ) : (
-                        <video
-                          src={`${getBaseUrl()}${media.file_path.startsWith('/') ? '' : '/'}${media.file_path}`}
-                          className="w-full h-full object-cover"
-                          muted
-                        />
+                        <div className="w-full h-full bg-gray-900 flex items-center justify-center">
+                          <div className="w-6 h-6 border-2 border-white rounded-full" />
+                        </div>
                       )}
-                    </button>
+                    </div>
                   ))}
                 </div>
+              ) : (
+                <div className="h-[400px] flex items-center justify-center bg-gray-100 rounded-xl">
+                  <Package className="h-24 w-24 text-gray-300" />
+                </div>
               )}
+
+              {/* Trust Signals */}
+              <div className="mt-8 grid grid-cols-3 gap-4">
+                <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 text-center">
+                  <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Shield className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wide">Certified</h4>
+                  <p className="text-[10px] text-gray-500 mt-1">150+ Point Check</p>
+                </div>
+                <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 text-center">
+                  <div className="w-10 h-10 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <CheckCircle className="h-5 w-5 text-green-600" />
+                  </div>
+                  <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wide">Warranty</h4>
+                  <p className="text-[10px] text-gray-500 mt-1">6 Months Engine</p>
+                </div>
+                <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 text-center">
+                  <div className="w-10 h-10 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Clock className="h-5 w-5 text-orange-600" />
+                  </div>
+                  <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wide">Fast Finance</h4>
+                  <p className="text-[10px] text-gray-500 mt-1">30 Min Approval</p>
+                </div>
+              </div>
             </div>
 
             {/* Product Info */}
-            <div>
-              <div className="flex items-start justify-between mb-4">
+            <div className="p-6 lg:p-8 flex flex-col">
+              <div className="flex items-start justify-between mb-6">
                 <div className="flex-1">
-                  <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  <h1 className="text-3xl lg:text-4xl font-bold text-primary mb-2 font-heading">
                     {product.title}
                   </h1>
                   <p className="text-lg text-gray-600 mb-3">{product.category_name}</p>
@@ -530,15 +608,26 @@ export default function ProductDetailsPage() {
               </div>
 
               {/* Enquiry Button */}
-              {settings?.enable_enquiry && !product.sold && (
-                <button
-                  onClick={() => setShowEnquiryForm(true)}
-                  className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center"
-                >
-                  <Send className="mr-2 h-5 w-5" />
-                  Enquire Now
-                </button>
-              )}
+              <div className="space-y-3">
+                {isEmiAvailable() && (
+                  <button
+                    onClick={() => setShowEmiCalculator(true)}
+                    className="w-full px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center justify-center"
+                  >
+                    <Calculator className="mr-2 h-5 w-5" />
+                    Calculate EMI
+                  </button>
+                )}
+                {settings?.enable_enquiry && !product.sold && (
+                  <button
+                    onClick={() => setShowEnquiryForm(true)}
+                    className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center"
+                  >
+                    <Send className="mr-2 h-5 w-5" />
+                    Enquire Now
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -726,13 +815,141 @@ export default function ProductDetailsPage() {
         </div>
       )}
 
-      {/* Enquiry Modal */}
-      <EnquiryModal
-        isOpen={showEnquiryForm}
-        onClose={() => setShowEnquiryForm(false)}
-        productId={product.id}
-        productName={product.title}
-      />
+      {/* Sticky Contact Bar (Mobile) */}
+      {settings?.enable_enquiry && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 md:hidden z-40 flex gap-3 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+          <button
+            onClick={() => setShowEnquiryForm(true)}
+            className="flex-1 flex items-center justify-center px-4 py-3 bg-primary text-white rounded-xl font-bold text-sm active:bg-primary-light shadow-lg shadow-primary/30"
+          >
+            <Mail className="h-4 w-4 mr-2" />
+            Enquire Now
+          </button>
+        </div>
+      )}
+
+      {/* Lightbox Modal */}
+      {showImagePopup && (
+        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex items-center justify-center">
+          <button
+            onClick={() => setShowImagePopup(false)}
+            className="absolute top-4 right-4 p-2 text-white/70 hover:text-white transition-colors z-50"
+          >
+            <X className="h-8 w-8" />
+          </button>
+          
+          <div className="relative w-full h-full flex items-center justify-center p-4">
+            {/* Previous Button */}
+            {product.media && product.media.length > 1 && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePreviousImage();
+                }}
+                className="absolute left-4 p-4 text-white/50 hover:text-white transition-colors z-50"
+              >
+                <ChevronLeft className="h-12 w-12" />
+              </button>
+            )}
+
+            {/* Image */}
+            <div className="w-full h-full max-w-7xl max-h-[90vh] flex items-center justify-center">
+              {product.media && product.media[selectedMediaIndex].file_type === 'image' ? (
+                <div className="relative">
+                  <img
+                    src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path}`}
+                    alt={product.title}
+                    className="max-w-full max-h-full object-contain"
+                    style={{ maxHeight: '90vh' }}
+                    onError={(e) => {
+                      console.error('Failed to load image:', `${getBaseUrl()}${product.media?.[selectedMediaIndex]?.file_path}`);
+                    }}
+                    onLoad={() => {
+                      console.log('Image loaded successfully:', `${getBaseUrl()}${product.media?.[selectedMediaIndex]?.file_path}`);
+                    }}
+                  />
+                  {/* Watermark Overlay */}
+                  {watermarkSettings?.enable_watermark && watermarkSettings.watermark_text && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        pointerEvents: 'none',
+                        color: watermarkSettings.watermark_color,
+                        opacity: watermarkSettings.watermark_opacity / 100,
+                        fontSize: `${watermarkSettings.watermark_font_size}px`,
+                        fontWeight: 'bold',
+                        textShadow: '1px 1px 2px rgba(0,0,0,0.5), -1px -1px 2px rgba(0,0,0,0.5)',
+                        padding: '0.5rem',
+                        zIndex: 10,
+                        ...(watermarkSettings.watermark_position_horizontal === 'left'
+                          ? { left: '0' }
+                          : watermarkSettings.watermark_position_horizontal === 'right'
+                          ? { right: '0' }
+                          : { left: '50%', transform: 'translateX(-50%)' }),
+                        ...(watermarkSettings.watermark_position_vertical === 'top'
+                          ? { top: '0' }
+                          : watermarkSettings.watermark_position_vertical === 'bottom'
+                          ? { bottom: '0' }
+                          : { top: '50%', transform: watermarkSettings.watermark_position_horizontal === 'center' ? 'translate(-50%, -50%)' : 'translateY(-50%)' }),
+                      }}
+                    >
+                      {watermarkSettings.watermark_text}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <video
+                  src={`${getBaseUrl()}${product.media && product.media[selectedMediaIndex].file_path}`}
+                  controls
+                  className="max-w-full max-h-full object-contain"
+                />
+              )}
+            </div>
+
+            {/* Next Button */}
+            {product.media && product.media.length > 1 && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleNextImage();
+                }}
+                className="absolute right-4 p-4 text-white/50 hover:text-white transition-colors z-50"
+              >
+                <ChevronRight className="h-12 w-12" />
+              </button>
+            )}
+            
+            {/* Counter */}
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/70 font-medium tracking-widest">
+              {selectedMediaIndex + 1} / {product.media?.length}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Product Enquiry Modal */}
+      {product && (
+        <ProductEnquiryModal
+          isOpen={showEnquiryForm}
+          onClose={() => setShowEnquiryForm(false)}
+          productId={product.id}
+          productName={product.title}
+          productUrl={productUrl}
+        />
+      )}
+
+      {/* EMI Calculator Popup */}
+      {product && showEmiCalculator && (
+        <EmiCalculatorPopup
+          productPrice={
+            product.discounted_price && product.discounted_price.trim() !== '' 
+              ? Number(product.discounted_price) 
+              : Number(product.price)
+          }
+          productName={product.title}
+          onClose={() => setShowEmiCalculator(false)}
+        />
+      )}
     </div>
   );
 }

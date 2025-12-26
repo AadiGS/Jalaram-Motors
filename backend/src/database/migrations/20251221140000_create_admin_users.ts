@@ -1,6 +1,9 @@
 import { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
+  const hasTable = await knex.schema.hasTable('admin_users');
+  if (hasTable) return;
+  
   await knex.schema.createTable('admin_users', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
     table.string('email', 255).notNullable().unique().comment('Used as login ID');

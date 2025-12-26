@@ -64,3 +64,26 @@ export const appConfig = {
   },
 };
 
+// Production environment validation
+if (process.env.NODE_ENV === 'production') {
+  const warnings: string[] = [];
+  
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'changeme-use-strong-random-string') {
+    warnings.push('JWT_SECRET is not set or using default value - this is a security risk!');
+  }
+  
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'changeme-use-strong-random-string') {
+    warnings.push('SESSION_SECRET is not set or using default value - this is a security risk!');
+  }
+  
+  if (!process.env.DB_PASSWORD || process.env.DB_PASSWORD === 'changeme') {
+    warnings.push('DB_PASSWORD is not set or using default value!');
+  }
+  
+  if (warnings.length > 0) {
+    console.warn('\n⚠️  PRODUCTION SECURITY WARNINGS:');
+    warnings.forEach(w => console.warn(`   - ${w}`));
+    console.warn('\n');
+  }
+}
+

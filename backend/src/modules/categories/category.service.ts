@@ -10,6 +10,7 @@ export interface Category {
   parent_category_id?: string;
   default_flags: string[];
   active: boolean;
+  emi_not_available?: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -20,6 +21,7 @@ export interface CreateCategoryDto {
   parent_category_id?: string;
   default_flags?: string[];
   active?: boolean;
+  emi_not_available?: boolean;
 }
 
 export interface UpdateCategoryDto {
@@ -28,6 +30,7 @@ export interface UpdateCategoryDto {
   parent_category_id?: string;
   default_flags?: string[];
   active?: boolean;
+  emi_not_available?: boolean;
 }
 
 export class CategoryService {
@@ -99,6 +102,7 @@ export class CategoryService {
         parent_category_id: data.parent_category_id,
         default_flags: data.default_flags || [],
         active: data.active !== undefined ? data.active : true,
+        emi_not_available: data.emi_not_available || false,
       })
       .returning('*');
 
@@ -142,6 +146,7 @@ export class CategoryService {
     }
     if (data.default_flags !== undefined) updateData.default_flags = data.default_flags;
     if (data.active !== undefined) updateData.active = data.active;
+    if (data.emi_not_available !== undefined) updateData.emi_not_available = data.emi_not_available;
 
     const [updated] = await db<Category>('categories')
       .where({ id })
@@ -184,6 +189,30 @@ export class CategoryService {
       .orderBy('name', 'asc');
 
     return { ...category, children };
+  }
+
+  async getHierarchy(categoryId: string): Promise<Array<{ id: string; name: string; parent_category_id?: string; emi_not_available?: boolean }>> {
+    try {
+      const hierarchy = [];
+      let currentId: string | null = categoryId;
+
+      while (currentId) {
+        const category = await db('categories')
+          .select('id', 'name', 'parent_category_id', 'emi_not_available')
+          .where('id', currentId)
+          .first();
+
+        if (!category) break;
+
+        hierarchy.push(category);
+        currentId = category.parent_category_id || null;
+      }
+
+      // Reverse so root is first
+      return hierarchy.reverse();
+    } catch (error: any) {
+      throw new AppError(`Failed to fetch category hierarchy: ${error.message}`, 500);
+    }
   }
 }
 

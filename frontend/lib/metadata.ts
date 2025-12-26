@@ -87,7 +87,7 @@ export async function generateSEOMetadata(): Promise<Metadata> {
         },
       },
       alternates: {
-        canonical: 'http://localhost:3002',
+        canonical: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yoursite.com',
       },
     };
   } catch (error) {

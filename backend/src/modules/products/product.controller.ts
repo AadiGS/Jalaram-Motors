@@ -169,10 +169,11 @@ export const productController = {
       // Check if request is authenticated
       const authReq = req as AuthRequest;
       const isAuthenticated = !!authReq.user;
-      logger.info(`Request authenticated: ${isAuthenticated}, user: ${authReq.user ? authReq.user.id : 'none'}`);
+      logger.info(`Request authenticated: ${isAuthenticated}, user: ${authReq.user ? authReq.user.userId : 'none'}`);
 
       // For public requests, hide inactive products
-      if (!isAuthenticated && !product.active) {
+      // Note: Database field is 'active', not 'is_active'
+      if (!isAuthenticated && !(product as any).active) {
         logger.warn(`Product is inactive, returning 404 for public request`);
         return res.status(404).json({
           success: false,

@@ -61,10 +61,33 @@ async function getInactiveDealerAndShowroomIds(): Promise<{ dealerIds: string[],
   };
 }
 
+// Helper function to check if EMI is disabled in category hierarchy
+async function isCategoryEmiDisabled(categoryId: string): Promise<boolean> {
+  let currentId: string | null = categoryId;
+  
+  while (currentId) {
+    const category = await db('categories')
+      .select('emi_not_available', 'parent_category_id')
+      .where('id', currentId)
+      .first();
+    
+    if (!category) break;
+    
+    if (category.emi_not_available === true) {
+      return true;
+    }
+    
+    currentId = category.parent_category_id || null;
+  }
+  
+  return false;
+}
+
 export const productService = {
   // Export the helper functions
   getInactiveCategoryIds,
   getInactiveDealerAndShowroomIds,
+  isCategoryEmiDisabled,
 
   async createProduct(data: Partial<Product>): Promise<Product> {
     try {
@@ -198,12 +221,52 @@ export const productService = {
         query = query.where('dealers.name', 'ilike', `%${filters.dealer_name}%`);
       }
 
-      if (filters?.price_min !== undefined) {
-        query = query.where('products.price', '>=', filters.price_min);
-      }
-
-      if (filters?.price_max !== undefined) {
-        query = query.where('products.price', '<=', filters.price_max);
+      // Price filtering: Check both price and discounted_price, prioritize discounted_price
+      // When price filter is active, exclude products with non-numeric prices
+      // When no price filter, include all products (text prices are allowed)
+      if (filters?.price_min !== undefined || filters?.price_max !== undefined) {
+        const regexPattern = '^[0-9]+(\\.[0-9]+)?';
+        
+        if (filters?.price_min !== undefined && filters?.price_max !== undefined) {
+          query = query.whereRaw(`
+            COALESCE(
+              CASE WHEN products.discounted_price::text ~ ? 
+                THEN CAST(products.discounted_price AS NUMERIC) 
+                ELSE NULL 
+              END,
+              CASE WHEN products.price::text ~ ? 
+                THEN CAST(products.price AS NUMERIC) 
+                ELSE NULL 
+              END
+            ) BETWEEN ? AND ?
+          `, [regexPattern, regexPattern, filters.price_min, filters.price_max]);
+        } else if (filters?.price_min !== undefined) {
+          query = query.whereRaw(`
+            COALESCE(
+              CASE WHEN products.discounted_price::text ~ ? 
+                THEN CAST(products.discounted_price AS NUMERIC) 
+                ELSE NULL 
+              END,
+              CASE WHEN products.price::text ~ ? 
+                THEN CAST(products.price AS NUMERIC) 
+                ELSE NULL 
+              END
+            ) >= ?
+          `, [regexPattern, regexPattern, filters.price_min]);
+        } else if (filters?.price_max !== undefined) {
+          query = query.whereRaw(`
+            COALESCE(
+              CASE WHEN products.discounted_price::text ~ ? 
+                THEN CAST(products.discounted_price AS NUMERIC) 
+                ELSE NULL 
+              END,
+              CASE WHEN products.price::text ~ ? 
+                THEN CAST(products.price AS NUMERIC) 
+                ELSE NULL 
+              END
+            ) <= ?
+          `, [regexPattern, regexPattern, filters.price_max]);
+        }
       }
 
       if (filters?.inventory_type) {
@@ -354,11 +417,15 @@ export const productService = {
               .whereRaw('product_flags.end_date >= ?', [today])
               .orderBy('product_flags.start_date', 'asc');
 
+            // Check if EMI is disabled in category hierarchy
+            const categoryEmiDisabled = await isCategoryEmiDisabled(product.category_id);
+
             return {
               ...product,
               inactive_reason: reasons.length > 0 ? reasons.join(', ') : null,
               default_media: thumbnailMedia || null,
               active_flags: activeFlags,
+              category_emi_disabled: categoryEmiDisabled,
             };
           }));
 
@@ -407,10 +474,14 @@ export const productService = {
           .whereRaw('product_flags.end_date >= ?', [today])
           .orderBy('product_flags.start_date', 'asc');
 
+        // Check if EMI is disabled in category hierarchy
+        const categoryEmiDisabled = await isCategoryEmiDisabled(product.category_id);
+
         return {
           ...product,
           default_media: thumbnailMedia || null,
           active_flags: activeFlags,
+          category_emi_disabled: categoryEmiDisabled,
         };
       }));
 

@@ -2,19 +2,19 @@
 User-agent: *
 Allow: /
 
-# Sitemap location
-Sitemap: http://localhost:3002/sitemap.xml
+# Block admin routes
+Disallow: /admin/
 
-# Crawl delay
-Crawl-delay: 10
+# Sitemap location
+Sitemap: https://www.yoursite.com/sitemap.xml
 
 # Specific directives for Google
 User-agent: Googlebot
 Allow: /
-Crawl-delay: 5
+Crawl-delay: 1
 
 # Specific directives for Bing
 User-agent: Bingbot
 Allow: /
-Crawl-delay: 5
+Crawl-delay: 1
 

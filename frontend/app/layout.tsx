@@ -14,21 +14,55 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
-// This will be overridden by dynamic metadata in page components
+// Optimized metadata for SEO - Gujarat, Used Cars focus
 export const metadata: Metadata = {
-  title: "Car Dealer - Best Second Hand Cars in Gujarat",
-  description: "Find the best deals on second hand cars in Gujarat, Anand. Trusted car dealer with quality pre-owned vehicles. Best prices, certified cars, and excellent service.",
-  keywords: "second hand car dealer Gujarat, used cars Anand, car reseller Gujarat, best car deals, pre-owned cars, certified used cars, car dealer near me, affordable cars Gujarat",
+  title: "Buy Used Cars in Gujarat | Certified Pre-Owned Vehicles | Best Deals on Resale Cars",
+  description: "Discover the best used cars in Gujarat with warranty & quality assurance. Browse certified pre-owned vehicles, resale cars at unbeatable prices. Trusted dealer in Anand, Ahmedabad, Vadodara & across Gujarat.",
+  keywords: "used cars Gujarat, used cars in Gujarat, buy used cars Gujarat, certified pre-owned cars Gujarat, used cars Anand, used cars Ahmedabad, used cars Vadodara, pre-owned vehicles Gujarat, resale cars Gujarat, second hand cars Gujarat, quality used cars, affordable used cars, car dealer Gujarat, certified cars Gujarat",
+  authors: [{ name: "Jalaram Motors Gujarat" }],
   openGraph: {
     type: "website",
     locale: "en_IN",
-    siteName: "Car Dealer Gujarat",
+    url: "https://www.yoursite.com",
+    siteName: "Gujarat's Premier Used Car Dealer",
+    title: "Buy Used Cars in Gujarat | Certified Pre-Owned Vehicles",
+    description: "Gujarat's most trusted used car dealer. Browse quality pre-owned vehicles with warranty in Anand, Ahmedabad, Vadodara. Best prices on certified used cars.",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Used Cars in Gujarat",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Buy Used Cars in Gujarat | Certified Pre-Owned Vehicles",
+    description: "Gujarat's most trusted used car dealer. Browse quality pre-owned vehicles with warranty.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  alternates: {
+    canonical: "https://www.yoursite.com",
   },
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
       { url: '/favicon.ico' },
     ],
+  },
+  verification: {
+    google: "your-google-verification-code",
   },
 };
 
@@ -38,7 +72,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en-IN">
+      <head>
+        <meta name="geo.region" content="IN-GJ" />
+        <meta name="geo.placename" content="Gujarat" />
+        <link rel="canonical" href="https://www.yoursite.com" />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
