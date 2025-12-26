@@ -193,11 +193,11 @@ export class CategoryService {
 
   async getHierarchy(categoryId: string): Promise<Array<{ id: string; name: string; parent_category_id?: string; emi_not_available?: boolean }>> {
     try {
-      const hierarchy = [];
+      const hierarchy: any[] = [];
       let currentId: string | null = categoryId;
 
       while (currentId) {
-        const category = await db('categories')
+        const category: any = await db('categories')
           .select('id', 'name', 'parent_category_id', 'emi_not_available')
           .where('id', currentId)
           .first();
@@ -211,7 +211,7 @@ export class CategoryService {
       // Reverse so root is first
       return hierarchy.reverse();
     } catch (error: any) {
-      throw new AppError(`Failed to fetch category hierarchy: ${error.message}`, 500);
+      throw new AppError(500, `Failed to fetch category hierarchy: ${error.message}`);
     }
   }
 }

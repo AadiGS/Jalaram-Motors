@@ -66,7 +66,7 @@ async function isCategoryEmiDisabled(categoryId: string): Promise<boolean> {
   let currentId: string | null = categoryId;
   
   while (currentId) {
-    const category = await db('categories')
+    const category: any = await db('categories')
       .select('emi_not_available', 'parent_category_id')
       .where('id', currentId)
       .first();
