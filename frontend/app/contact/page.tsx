@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { getApiUrl, getBaseUrl } from '@/lib/api';
+import { getSiteSettings, SiteSettings } from '@/lib/settingsCache';
 import Link from 'next/link';
 import { ArrowLeft, MapPin, Phone, Mail, Building2 } from 'lucide-react';
 import Footer from '@/components/Footer';
@@ -35,9 +36,11 @@ interface Showroom {
 export default function ContactPage() {
   const [dealer, setDealer] = useState<Dealer | null>(null);
   const [showrooms, setShowrooms] = useState<Showroom[]>([]);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    getSiteSettings().then(s => setSiteSettings(s));
     fetchContactInfo();
   }, []);
 
@@ -88,9 +91,18 @@ export default function ContactPage() {
       <header className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-              {process.env.NEXT_PUBLIC_APP_NAME || 'Jalaram Motors'}
-            </h1>
+            <div className="flex items-center gap-2 sm:gap-3">
+              {siteSettings?.company_logo_url && (
+                <img
+                  src={`${getBaseUrl()}${siteSettings.company_logo_url}`}
+                  alt={siteSettings.site_name || 'Logo'}
+                  className="h-8 w-8 sm:h-10 sm:w-10 object-contain"
+                />
+              )}
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+                {siteSettings?.site_name || 'Jalaram Motors'}
+              </h1>
+            </div>
             <nav className="flex space-x-2 sm:space-x-4 text-sm sm:text-base">
               <Link href="/" className="text-gray-700 hover:text-gray-900">
                 Home
