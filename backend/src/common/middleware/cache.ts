@@ -37,16 +37,18 @@ export function cacheMiddleware(ttlSeconds = 300, keyPrefix = '') {
       return res.send(cached.data);
     }
 
-    // Intercept the response to store it
+    // Intercept the response — only cache successful (2xx) responses
     const originalJson = res.json.bind(res);
     res.json = (body: any) => {
-      const serialized = JSON.stringify(body);
-      store.set(cacheKey, {
-        data: serialized,
-        expiresAt: now + ttlSeconds * 1000,
-      });
-      res.setHeader('X-Cache', 'MISS');
-      res.setHeader('Cache-Control', `public, max-age=${ttlSeconds}`);
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        const serialized = JSON.stringify(body);
+        store.set(cacheKey, {
+          data: serialized,
+          expiresAt: now + ttlSeconds * 1000,
+        });
+        res.setHeader('X-Cache', 'MISS');
+        res.setHeader('Cache-Control', `public, max-age=${ttlSeconds}`);
+      }
       return originalJson(body);
     };
 
