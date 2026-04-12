@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Search, Filter, Package, ChevronRight, Menu, X, SlidersHorizontal } from 'lucide-react';
 import api, { getBaseUrl, getApiUrl } from '@/lib/api';
