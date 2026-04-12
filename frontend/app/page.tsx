@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, Filter, Package, ChevronRight, Menu } from 'lucide-react';
+import { Search, Filter, Package, ChevronRight, Menu, X, SlidersHorizontal } from 'lucide-react';
 import api, { getBaseUrl, getApiUrl } from '@/lib/api';
 import axios from 'axios';
 import HeroSearch from '@/components/HeroSearch';
@@ -101,6 +101,7 @@ export default function HomePage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Read URL params on mount
   useEffect(() => {
@@ -348,40 +349,46 @@ export default function HomePage() {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
         <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
-          {/* Sidebar - Filters */}
-          <aside className="lg:w-64 flex-shrink-0">
-            {/* Filters */}
+
+          {/* Sidebar - always visible on desktop, collapsible on mobile/tablet */}
+          <aside className={`lg:w-64 flex-shrink-0 ${filtersOpen ? 'block' : 'hidden'} lg:block`}>
             <div className="bg-white rounded-lg shadow p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900 flex items-center">
                   <Filter className="h-5 w-5 mr-2" />
                   Filters
                 </h3>
-                {/* Clear Filters Button - Show when any filter is active */}
-                {(search || 
-                  selectedCategory || 
-                  maxPrice ||
-                  Object.keys(attributeFilters).some(key => attributeFilters[key])) && (
+                <div className="flex items-center gap-2">
+                  {/* Clear All — shown when any filter active */}
+                  {(search || selectedCategory || maxPrice ||
+                    Object.keys(attributeFilters).some(k => attributeFilters[k])) && (
+                    <button
+                      onClick={() => {
+                        setSearch('');
+                        setSelectedCategory('');
+                        setAttributeFilters({});
+                        setMaxPrice('');
+                        setPage(1);
+                      }}
+                      className="px-3 py-1 bg-red-600 text-white rounded-md text-xs font-medium hover:bg-red-700 transition-colors"
+                    >
+                      Clear All
+                    </button>
+                  )}
+                  {/* Close button — mobile/tablet only */}
                   <button
-                    onClick={() => {
-                      setSearch('');
-                      setSelectedCategory('');
-                      setAttributeFilters({});
-                      setMaxPrice('');
-                      setPage(1);
-                    }}
-                    className="px-3 py-1 bg-red-600 text-white rounded-md text-xs font-medium hover:bg-red-700 transition-colors"
+                    className="lg:hidden p-1 rounded text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                    onClick={() => setFiltersOpen(false)}
+                    aria-label="Close filters"
                   >
-                    Clear All
+                    <X className="h-4 w-4" />
                   </button>
-                )}
+                </div>
               </div>
 
-              {/* Categories Filter - Nested Tree */}
+              {/* Categories Filter */}
               <div className="mb-6">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">
-                  Categories
-                </h4>
+                <h4 className="text-sm font-medium text-gray-700 mb-3">Categories</h4>
                 <CategoryTree
                   categories={categories}
                   selectedCategory={selectedCategory}
@@ -392,35 +399,26 @@ export default function HomePage() {
                 />
               </div>
 
-
               {/* Attribute Filters */}
               {filterableAttributes.length > 0 && (
                 <div className="border-t pt-4">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">
-                    Attributes
-                  </h4>
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Attributes</h4>
                   <div className="space-y-4">
                     {filterableAttributes.map((attr) => (
                       <div key={attr.id}>
                         <label className="text-xs text-gray-600">{attr.name}</label>
-                        {/* Use available_values (actual values from products) for dropdown */}
                         {attr.available_values && attr.available_values.length > 0 ? (
                           <select
                             value={attributeFilters[attr.slug] || ''}
                             onChange={(e) => {
-                              setAttributeFilters(prev => ({
-                                ...prev,
-                                [attr.slug]: e.target.value
-                              }));
+                              setAttributeFilters(prev => ({ ...prev, [attr.slug]: e.target.value }));
                               setPage(1);
                             }}
                             className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                           >
                             <option value="">All</option>
                             {attr.available_values.map((value: string) => (
-                              <option key={value} value={value}>
-                                {value}
-                              </option>
+                              <option key={value} value={value}>{value}</option>
                             ))}
                           </select>
                         ) : (
@@ -428,10 +426,7 @@ export default function HomePage() {
                             type="text"
                             value={attributeFilters[attr.slug] || ''}
                             onChange={(e) => {
-                              setAttributeFilters(prev => ({
-                                ...prev,
-                                [attr.slug]: e.target.value
-                              }));
+                              setAttributeFilters(prev => ({ ...prev, [attr.slug]: e.target.value }));
                               setPage(1);
                             }}
                             placeholder={`Filter by ${attr.name.toLowerCase()}`}
@@ -447,7 +442,33 @@ export default function HomePage() {
           </aside>
 
           {/* Products Grid */}
-          <main id="products-section" className="flex-1">
+          <main id="products-section" className="flex-1 min-w-0">
+            {/* Mobile filter toggle bar — hidden on desktop */}
+            <div className="flex items-center justify-between mb-4 lg:hidden">
+              <p className="text-sm text-gray-600">
+                {loading ? 'Loading…' : `${totalProducts} product${totalProducts !== 1 ? 's' : ''}`}
+              </p>
+              <button
+                onClick={() => setFiltersOpen(prev => !prev)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Filters
+                {/* Badge showing active filter count */}
+                {(() => {
+                  const count = [
+                    search, selectedCategory, maxPrice,
+                    ...Object.values(attributeFilters).filter(Boolean),
+                  ].filter(Boolean).length;
+                  return count > 0 ? (
+                    <span className="ml-0.5 inline-flex items-center justify-center h-4 w-4 rounded-full bg-blue-600 text-white text-xs font-bold">
+                      {count}
+                    </span>
+                  ) : null;
+                })()}
+              </button>
+            </div>
+
             {loading ? (
               <div className="flex items-center justify-center h-64">
                 <div className="text-gray-500">Loading products...</div>
@@ -455,16 +476,12 @@ export default function HomePage() {
             ) : products.length === 0 ? (
               <div className="text-center py-12 bg-white rounded-lg shadow">
                 <Package className="mx-auto h-12 w-12 text-gray-400" />
-                <h3 className="mt-2 text-sm font-medium text-gray-900">
-                  No products found
-                </h3>
-                <p className="mt-1 text-sm text-gray-500">
-                  Try adjusting your search or filters
-                </p>
+                <h3 className="mt-2 text-sm font-medium text-gray-900">No products found</h3>
+                <p className="mt-1 text-sm text-gray-500">Try adjusting your search or filters</p>
               </div>
             ) : (
               <>
-                <div className="mb-4 text-sm text-gray-600">
+                <div className="hidden lg:block mb-4 text-sm text-gray-600">
                   Showing {products.length} products
                   {search && ` for "${search}"`}
                 </div>
