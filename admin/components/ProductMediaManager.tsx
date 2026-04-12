@@ -43,10 +43,22 @@ export default function ProductMediaManager({ productId }: Props) {
   const touchDragIndexRef = useRef<number | null>(null);
   const mediaRef = useRef<Media[]>([]);
   const gridRef = useRef<HTMLDivElement>(null);
+  // Non-passive scroll-prevention listener added while drag is active
+  const preventScrollListenerRef = useRef<((e: TouchEvent) => void) | null>(null);
 
   useEffect(() => {
     fetchMedia();
   }, [productId]);
+
+  // Clean up non-passive listener if the component unmounts during a drag
+  useEffect(() => {
+    return () => {
+      if (longPressTimer.current) clearTimeout(longPressTimer.current);
+      if (preventScrollListenerRef.current) {
+        document.removeEventListener('touchmove', preventScrollListenerRef.current);
+      }
+    };
+  }, []);
 
   // Keep mediaRef in sync with state so touch handlers always have latest array
   useEffect(() => {
@@ -171,9 +183,17 @@ export default function ProductMediaManager({ productId }: Props) {
     touchStartPos.current = { x: touch.clientX, y: touch.clientY };
 
     longPressTimer.current = setTimeout(() => {
-      // Apply touch-action: none synchronously so subsequent touchmove
-      // events aren't consumed as scroll gestures by the browser
-      if (gridRef.current) gridRef.current.style.touchAction = 'none';
+      // Attach a non-passive touchmove listener to document immediately.
+      // React's synthetic onTouchMove is passive by default — it cannot call
+      // preventDefault() to stop the browser from scrolling. A direct
+      // non-passive listener added here fires before the browser decides to
+      // scroll, so preventDefault() actually works.
+      const preventScroll = (e: TouchEvent) => {
+        if (touchDragActiveRef.current) e.preventDefault();
+      };
+      preventScrollListenerRef.current = preventScroll;
+      document.addEventListener('touchmove', preventScroll, { passive: false });
+
       touchDragActiveRef.current = true;
       touchDragIndexRef.current = index;
       setTouchDragActive(true);
@@ -240,8 +260,11 @@ export default function ProductMediaManager({ productId }: Props) {
       longPressTimer.current = null;
     }
 
-    // Restore normal scrolling
-    if (gridRef.current) gridRef.current.style.touchAction = '';
+    // Remove the non-passive scroll-prevention listener
+    if (preventScrollListenerRef.current) {
+      document.removeEventListener('touchmove', preventScrollListenerRef.current);
+      preventScrollListenerRef.current = null;
+    }
 
     const wasDragging = touchDragActiveRef.current;
     touchDragActiveRef.current = false;
