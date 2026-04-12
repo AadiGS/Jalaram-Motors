@@ -2,7 +2,7 @@
 
 import { Fragment } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
-import { X, Home, Search, Heart, Phone } from 'lucide-react';
+import { X, Home, Info, Phone } from 'lucide-react';
 import Link from 'next/link';
 
 interface MobileMenuProps {
@@ -14,9 +14,8 @@ interface MobileMenuProps {
 export default function MobileMenu({ isOpen, onClose, siteName }: MobileMenuProps) {
   const menuItems = [
     { name: 'Home', href: '/', icon: Home },
-    { name: 'Browse Products', href: '/#products', icon: Search },
-    { name: 'Favorites', href: '/#favorites', icon: Heart },
-    { name: 'Contact Us', href: '/#contact', icon: Phone },
+    { name: 'About Us', href: '/about', icon: Info },
+    { name: 'Contact', href: '/contact', icon: Phone },
   ];
 
   return (
