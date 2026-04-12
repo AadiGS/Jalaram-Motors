@@ -7,7 +7,6 @@ import { logger } from './common/logger';
 import { db, testDatabaseConnection, closeDatabaseConnection } from './common/database';
 import { getRedisClient, closeRedisConnection } from './common/redis';
 import { errorHandler, notFoundHandler } from './common/middleware/error-handler';
-import { apiLimiter } from './common/middleware/rate-limit';
 import apiRoutes from './routes';
 
 const app: Application = express();
@@ -49,9 +48,6 @@ app.use((req, res, next) => {
   logger.debug(`${req.method} ${req.path}`);
   next();
 });
-
-// Rate limiting - Apply to all API routes
-app.use('/api', apiLimiter);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
