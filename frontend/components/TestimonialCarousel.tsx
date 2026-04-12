@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { getApiUrl, getBaseUrl } from '@/lib/api';
-import { ChevronLeft, ChevronRight, Quote } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Quote, UserCircle2 } from 'lucide-react';
 import Image from 'next/image';
 
 interface Testimonial {
@@ -195,8 +195,9 @@ export default function TestimonialCarousel() {
                       />
                     </div>
                   ) : (
-                    /* Invisible placeholder keeps layout consistent for testimonials without images */
-                    <div className="flex-shrink-0 h-20 w-20 sm:h-24 sm:w-24 rounded-full invisible" />
+                    <div className="flex-shrink-0 h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-blue-50 border-4 border-blue-100 shadow-lg flex items-center justify-center">
+                      <UserCircle2 className="h-12 w-12 sm:h-14 sm:w-14 text-blue-300" />
+                    </div>
                   )}
 
                   {/* Testimonial Content */}
