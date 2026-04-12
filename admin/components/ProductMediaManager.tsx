@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Upload, X, Star, Eye, EyeOff, GripVertical } from 'lucide-react';
 import api, { getBackendUrl } from '@/lib/api';
 import WatermarkedImage from './WatermarkedImage';
@@ -28,17 +28,38 @@ export default function ProductMediaManager({ productId }: Props) {
   const [media, setMedia] = useState<Media[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+
+  // Mouse drag state
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  // Touch drag state (for mobile/tablet long-press drag)
+  const [touchDragActive, setTouchDragActive] = useState(false);
+  const [touchDragIndex, setTouchDragIndex] = useState<number | null>(null);
+
+  // Refs for touch drag (avoid stale closures in rapid touchmove events)
+  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
+  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
+  const touchDragActiveRef = useRef(false);
+  const touchDragIndexRef = useRef<number | null>(null);
+  const mediaRef = useRef<Media[]>([]);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchMedia();
   }, [productId]);
 
+  // Keep mediaRef in sync with state so touch handlers always have latest array
+  useEffect(() => {
+    mediaRef.current = media;
+  }, [media]);
+
   const fetchMedia = async () => {
     try {
       setLoading(true);
       const response = await api.get(`/products/${productId}/media`);
-      setMedia(response.data.data || []);
+      const data = response.data.data || [];
+      mediaRef.current = data;
+      setMedia(data);
     } catch (error) {
       console.error('Failed to fetch media:', error);
     } finally {
@@ -70,7 +91,7 @@ export default function ProductMediaManager({ productId }: Props) {
       alert(error.response?.data?.message || 'Failed to upload media');
     } finally {
       setUploading(false);
-      e.target.value = ''; // Reset input
+      e.target.value = '';
     }
   };
 
@@ -110,6 +131,8 @@ export default function ProductMediaManager({ productId }: Props) {
     }
   };
 
+  // ── Mouse drag handlers ────────────────────────────────────────────────────
+
   const handleDragStart = (index: number) => {
     setDraggedIndex(index);
   };
@@ -137,9 +160,109 @@ export default function ProductMediaManager({ productId }: Props) {
     } catch (error) {
       console.error('Failed to update order:', error);
       alert('Failed to update media order');
-      fetchMedia(); // Reload to reset order
+      fetchMedia();
     }
   };
+
+  // ── Touch drag handlers (long-press to activate, then drag to reorder) ─────
+
+  const handleTouchStart = (index: number, e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    touchStartPos.current = { x: touch.clientX, y: touch.clientY };
+
+    longPressTimer.current = setTimeout(() => {
+      // Apply touch-action: none synchronously so subsequent touchmove
+      // events aren't consumed as scroll gestures by the browser
+      if (gridRef.current) gridRef.current.style.touchAction = 'none';
+      touchDragActiveRef.current = true;
+      touchDragIndexRef.current = index;
+      setTouchDragActive(true);
+      setTouchDragIndex(index);
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate(50);
+      }
+    }, 500);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const touch = e.touches[0];
+
+    if (!touchDragActiveRef.current) {
+      // Cancel long-press if the user moves their finger significantly
+      if (touchStartPos.current) {
+        const dx = Math.abs(touch.clientX - touchStartPos.current.x);
+        const dy = Math.abs(touch.clientY - touchStartPos.current.y);
+        if (dx > 10 || dy > 10) {
+          if (longPressTimer.current) {
+            clearTimeout(longPressTimer.current);
+            longPressTimer.current = null;
+          }
+        }
+      }
+      return;
+    }
+
+    if (touchDragIndexRef.current === null || !gridRef.current) return;
+
+    // Find which card the touch point is over using bounding boxes
+    const cards = gridRef.current.querySelectorAll('[data-media-index]');
+    for (const card of Array.from(cards)) {
+      const rect = card.getBoundingClientRect();
+      if (
+        touch.clientX >= rect.left && touch.clientX <= rect.right &&
+        touch.clientY >= rect.top  && touch.clientY <= rect.bottom
+      ) {
+        const targetIndex = parseInt(card.getAttribute('data-media-index') || '-1');
+        const currentDragIndex = touchDragIndexRef.current;
+
+        if (targetIndex >= 0 && targetIndex !== currentDragIndex) {
+          // Update ref synchronously so the next event sees the right index
+          touchDragIndexRef.current = targetIndex;
+
+          // Use latest media from ref to avoid stale closure
+          const newMedia = [...mediaRef.current];
+          const draggedItem = newMedia[currentDragIndex];
+          newMedia.splice(currentDragIndex, 1);
+          newMedia.splice(targetIndex, 0, draggedItem);
+
+          mediaRef.current = newMedia;
+          setMedia(newMedia);
+          setTouchDragIndex(targetIndex);
+        }
+        break;
+      }
+    }
+  };
+
+  const handleTouchEnd = async () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+
+    // Restore normal scrolling
+    if (gridRef.current) gridRef.current.style.touchAction = '';
+
+    const wasDragging = touchDragActiveRef.current;
+    touchDragActiveRef.current = false;
+    touchDragIndexRef.current = null;
+    touchStartPos.current = null;
+    setTouchDragActive(false);
+    setTouchDragIndex(null);
+
+    if (wasDragging) {
+      try {
+        const mediaIds = mediaRef.current.map(m => m.id);
+        await api.put(`/products/${productId}/media/order`, { mediaIds });
+      } catch (error) {
+        console.error('Failed to update order:', error);
+        alert('Failed to update media order');
+        fetchMedia();
+      }
+    }
+  };
+
+  // ──────────────────────────────────────────────────────────────────────────
 
   const getMediaUrl = (filePath: string) => {
     return `${getBackendUrl()}${filePath}`;
@@ -182,20 +305,32 @@ export default function ProductMediaManager({ productId }: Props) {
           No media uploaded yet. Upload images or videos to get started.
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div
+          ref={gridRef}
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+        >
           {media.map((item, index) => (
             <div
               key={item.id}
+              data-media-index={index}
               draggable
               onDragStart={() => handleDragStart(index)}
               onDragOver={(e) => handleDragOver(e, index)}
               onDragEnd={handleDragEnd}
-              className={`relative group border-2 rounded-lg overflow-hidden cursor-move ${
+              onTouchStart={(e) => handleTouchStart(index, e)}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              className={`group border-2 rounded-lg cursor-move select-none ${
                 item.is_default ? 'border-yellow-400' : 'border-gray-200'
-              } ${!item.active ? 'opacity-50' : ''}`}
+              } ${!item.active ? 'opacity-50' : ''} ${
+                touchDragActive && touchDragIndex === index
+                  ? 'scale-105 shadow-xl ring-2 ring-blue-400 z-10 relative'
+                  : ''
+              }`}
             >
-              {/* Media Preview */}
-              <div className="aspect-square bg-gray-100 relative">
+              {/* Image / Video — all overlays live inside here so they're
+                  clipped correctly without overflow-hidden on the outer card */}
+              <div className="aspect-square bg-gray-100 relative overflow-hidden rounded-t-md">
                 {item.file_type === 'image' ? (
                   <WatermarkedImage
                     src={getMediaUrl(item.file_path)}
@@ -210,59 +345,63 @@ export default function ProductMediaManager({ productId }: Props) {
                     className="w-full h-full object-cover"
                   />
                 )}
-              </div>
 
-              {/* Drag Handle */}
-              <div className="absolute top-2 left-2 bg-white rounded p-1 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                <GripVertical className="h-4 w-4 text-gray-600" />
-              </div>
-
-              {/* Default Badge */}
-              {item.is_default && (
-                <div className="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-xs font-semibold px-2 py-1 rounded flex items-center">
-                  <Star className="h-3 w-3 mr-1" />
-                  Default
+                {/* Drag Handle (desktop hover only) */}
+                <div className="absolute top-2 left-2 bg-white rounded p-1 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <GripVertical className="h-4 w-4 text-gray-600" />
                 </div>
-              )}
 
-              {/* Action Buttons */}
-              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                <div className="flex justify-between items-center">
-                  <div className="flex space-x-1">
-                    {!item.is_default && (
-                      <button
-                        onClick={() => handleSetDefault(item.id)}
-                        className="p-1 bg-white rounded hover:bg-yellow-100"
-                        title="Set as default"
-                      >
-                        <Star className="h-4 w-4 text-gray-700" />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => handleToggleActive(item.id, item.active)}
-                      className="p-1 bg-white rounded hover:bg-blue-100"
-                      title={item.active ? 'Hide' : 'Show'}
-                    >
-                      {item.active ? (
-                        <Eye className="h-4 w-4 text-gray-700" />
-                      ) : (
-                        <EyeOff className="h-4 w-4 text-gray-700" />
+                {/* Default Badge */}
+                {item.is_default && (
+                  <div className="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-xs font-semibold px-2 py-1 rounded flex items-center">
+                    <Star className="h-3 w-3 mr-1" />
+                    Default
+                  </div>
+                )}
+
+                {/* Action Buttons
+                    Desktop: shown on hover  (opacity-0 group-hover:opacity-100)
+                    Mobile:  always visible  (opacity-100 sm:opacity-0 sm:group-hover:opacity-100) */}
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                  <div className="flex justify-between items-center">
+                    <div className="flex space-x-1">
+                      {!item.is_default && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleSetDefault(item.id); }}
+                          className="p-1 bg-white rounded hover:bg-yellow-100"
+                          title="Set as default"
+                        >
+                          <Star className="h-4 w-4 text-gray-700" />
+                        </button>
                       )}
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleToggleActive(item.id, item.active); }}
+                        className="p-1 bg-white rounded hover:bg-blue-100"
+                        title={item.active ? 'Hide' : 'Show'}
+                      >
+                        {item.active ? (
+                          <Eye className="h-4 w-4 text-gray-700" />
+                        ) : (
+                          <EyeOff className="h-4 w-4 text-gray-700" />
+                        )}
+                      </button>
+                    </div>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDelete(item.id); }}
+                      className="p-1 bg-white rounded hover:bg-red-100"
+                      title="Delete"
+                    >
+                      <X className="h-4 w-4 text-red-600" />
                     </button>
                   </div>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    className="p-1 bg-white rounded hover:bg-red-100"
-                    title="Delete"
-                  >
-                    <X className="h-4 w-4 text-red-600" />
-                  </button>
                 </div>
               </div>
 
-              {/* File Info */}
-              <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs p-1 truncate opacity-0 group-hover:opacity-100 transition-opacity">
-                {item.file_name}
+              {/* Filename — static label below the image, no overlap */}
+              <div className="px-2 py-1.5 bg-white border-t border-gray-100 rounded-b-md">
+                <p className="text-xs text-gray-500 truncate" title={item.file_name}>
+                  {item.file_name}
+                </p>
               </div>
             </div>
           ))}
@@ -274,7 +413,8 @@ export default function ProductMediaManager({ productId }: Props) {
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <h4 className="text-sm font-medium text-blue-900 mb-2">Tips:</h4>
           <ul className="text-xs text-blue-700 space-y-1">
-            <li>• Drag and drop to reorder media</li>
+            <li>• <strong>Desktop:</strong> drag and drop to reorder media</li>
+            <li>• <strong>Mobile/tablet:</strong> long-press an image and drag to reorder</li>
             <li>• Click <Star className="inline h-3 w-3" /> to set as default thumbnail</li>
             <li>• Click <Eye className="inline h-3 w-3" /> to toggle visibility on customer site</li>
             <li>• Default media appears in product listings</li>
@@ -284,4 +424,3 @@ export default function ProductMediaManager({ productId }: Props) {
     </div>
   );
 }
-
