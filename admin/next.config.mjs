@@ -2,17 +2,30 @@
 const nextConfig = {
   images: {
     remotePatterns: [
+      // Local development
       {
         protocol: 'http',
         hostname: 'localhost',
         port: '3001',
-        pathname: '/media/**',
+        pathname: '/**',
       },
       {
         protocol: 'http',
-        hostname: '**', // Allow all hostnames for development (network access)
+        hostname: '**',
         port: '3001',
-        pathname: '/media/**',
+        pathname: '/**',
+      },
+      // Production — agentictools.in
+      {
+        protocol: 'https',
+        hostname: 'jm-api.agentictools.in',
+        pathname: '/**',
+      },
+      // Production — somaiyagroup.com
+      {
+        protocol: 'https',
+        hostname: 'jm-api.somaiyagroup.com',
+        pathname: '/**',
       },
     ],
   },
