@@ -102,6 +102,7 @@ export default function HomePage() {
   const [totalProducts, setTotalProducts] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const isFirstPageRender = useRef(true);
 
   // Read URL params on mount
   useEffect(() => {
@@ -189,8 +190,12 @@ export default function HomePage() {
     }
   }, [selectedCategory, attributeFilters, maxPrice]);
 
-  // Scroll to products section when page changes
+  // Scroll to products section when page changes (skip on initial mount)
   useEffect(() => {
+    if (isFirstPageRender.current) {
+      isFirstPageRender.current = false;
+      return;
+    }
     const el = document.getElementById('products-section');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
