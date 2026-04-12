@@ -172,10 +172,10 @@ export default function CategoriesPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Categories</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Categories</h1>
+          <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">
             Manage product categories and subcategories
           </p>
         </div>
@@ -184,7 +184,7 @@ export default function CategoriesPage() {
             setShowForm(true);
             setError(null);
           }}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
+          className="inline-flex items-center self-start sm:self-auto px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
         >
           <Plus className="mr-2 h-4 w-4" />
           Add Category
@@ -344,106 +344,162 @@ export default function CategoriesPage() {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Name
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  <span title="URL-friendly version of the name (e.g., 'suv-cars')">
-                    Slug
-                  </span>
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Description
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  <span title="Number of active products in this category">
-                    Products
-                  </span>
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+          <>
+            {/* Mobile card list (hidden sm+) */}
+            <div className="block sm:hidden divide-y divide-gray-200">
               {displayCategories.map((category) => (
-                <tr key={category.id} className={category.level > 0 ? 'bg-gray-50' : ''}>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div 
-                      className="text-sm font-medium text-gray-900 flex items-center"
-                      style={{ paddingLeft: `${category.level * 2}rem` }}
-                    >
-                      {category.level > 0 && (
-                        <span className="text-gray-400 mr-2">
-                          {'└─ '}
-                        </span>
+                <div key={category.id} className={`p-4 ${category.level > 0 ? 'bg-gray-50' : ''}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p
+                        className="text-sm font-medium text-gray-900"
+                        style={{ paddingLeft: `${category.level * 1.25}rem` }}
+                      >
+                        {category.level > 0 && <span className="text-gray-400 mr-1">└ </span>}
+                        {category.name}
+                      </p>
+                      <p className="text-xs font-mono text-gray-500 mt-0.5">{category.slug}</p>
+                      {category.description && (
+                        <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{category.description}</p>
                       )}
-                      {category.name}
+                      <div className="flex items-center gap-2 mt-2 flex-wrap">
+                        {category.product_count !== undefined && (
+                          <span className="text-xs text-gray-500">{category.product_count} products</span>
+                        )}
+                        <button
+                          onClick={() => handleToggleActive(category)}
+                          className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full cursor-pointer transition-colors ${
+                            category.active
+                              ? 'bg-green-100 text-green-800 hover:bg-green-200'
+                              : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                          }`}
+                        >
+                          {category.active ? 'Active' : 'Inactive'}
+                        </button>
+                      </div>
                     </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500 font-mono">
-                      {category.slug}
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <Link
+                        href={`/dashboard/categories/${category.id}/attributes`}
+                        className="text-purple-600 hover:text-purple-900"
+                        title="Manage attributes"
+                      >
+                        <Settings className="h-4 w-4" />
+                      </Link>
+                      <button onClick={() => handleEdit(category)} className="text-blue-600 hover:text-blue-900">
+                        <Edit className="h-4 w-4" />
+                      </button>
+                      <button onClick={() => handleDelete(category.id)} className="text-red-600 hover:text-red-900">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-500">
-                      {category.description || '-'}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900 font-medium">
-                      {category.product_count !== undefined ? category.product_count : '-'}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <button
-                      onClick={() => handleToggleActive(category)}
-                      className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full cursor-pointer transition-colors ${
-                        category.active
-                          ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                          : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
-                      }`}
-                      title={`Click to ${category.active ? 'deactivate' : 'activate'}`}
-                    >
-                      {category.active ? 'Active' : 'Inactive'}
-                    </button>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <Link
-                      href={`/dashboard/categories/${category.id}/attributes`}
-                      className="text-purple-600 hover:text-purple-900 mr-4 inline-block"
-                      title="Manage attributes"
-                    >
-                      <Settings className="h-4 w-4" />
-                    </Link>
-                    <button 
-                      onClick={() => handleEdit(category)}
-                      className="text-blue-600 hover:text-blue-900 mr-4"
-                      title="Edit category"
-                    >
-                      <Edit className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(category.id)}
-                      className="text-red-600 hover:text-red-900"
-                      title="Delete category"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </td>
-                </tr>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-          </div>
+            </div>
+
+            {/* Desktop table (hidden on mobile) */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Name
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <span title="URL-friendly version of the name (e.g., 'suv-cars')">
+                      Slug
+                    </span>
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Description
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <span title="Number of active products in this category">
+                      Products
+                    </span>
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {displayCategories.map((category) => (
+                  <tr key={category.id} className={category.level > 0 ? 'bg-gray-50' : ''}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div
+                        className="text-sm font-medium text-gray-900 flex items-center"
+                        style={{ paddingLeft: `${category.level * 2}rem` }}
+                      >
+                        {category.level > 0 && (
+                          <span className="text-gray-400 mr-2">
+                            {'└─ '}
+                          </span>
+                        )}
+                        {category.name}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-500 font-mono">
+                        {category.slug}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-500">
+                        {category.description || '-'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 font-medium">
+                        {category.product_count !== undefined ? category.product_count : '-'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <button
+                        onClick={() => handleToggleActive(category)}
+                        className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full cursor-pointer transition-colors ${
+                          category.active
+                            ? 'bg-green-100 text-green-800 hover:bg-green-200'
+                            : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                        }`}
+                        title={`Click to ${category.active ? 'deactivate' : 'activate'}`}
+                      >
+                        {category.active ? 'Active' : 'Inactive'}
+                      </button>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <Link
+                        href={`/dashboard/categories/${category.id}/attributes`}
+                        className="text-purple-600 hover:text-purple-900 mr-4 inline-block"
+                        title="Manage attributes"
+                      >
+                        <Settings className="h-4 w-4" />
+                      </Link>
+                      <button
+                        onClick={() => handleEdit(category)}
+                        className="text-blue-600 hover:text-blue-900 mr-4"
+                        title="Edit category"
+                      >
+                        <Edit className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(category.id)}
+                        className="text-red-600 hover:text-red-900"
+                        title="Delete category"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+          </>
         )}
       </div>
     </div>

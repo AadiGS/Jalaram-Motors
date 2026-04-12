@@ -178,16 +178,16 @@ export default function ProductsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Products</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Products</h1>
+          <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">
             Manage your product catalog ({pagination.total} total products)
           </p>
         </div>
         <Link
           href="/dashboard/products/new"
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
+          className="inline-flex items-center self-start sm:self-auto px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
         >
           <Plus className="mr-2 h-4 w-4" />
           Add Product
@@ -370,7 +370,67 @@ export default function ProductsPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile card list (hidden sm+) */}
+            <div className="block sm:hidden divide-y divide-gray-200">
+              {products.map((product) => (
+                <div key={product.id} className="p-4 hover:bg-gray-50">
+                  <div className="flex items-start gap-3">
+                    {product.default_media ? (
+                      <div className="relative h-16 w-16 rounded overflow-hidden flex-shrink-0">
+                        <WatermarkedImage
+                          src={`${getBackendUrl()}${product.default_media.file_path}`}
+                          alt={product.title}
+                          fill
+                          className="h-16 w-16"
+                          sizes="64px"
+                        />
+                      </div>
+                    ) : (
+                      <div className="h-16 w-16 bg-gray-200 rounded flex items-center justify-center text-gray-400 text-xs flex-shrink-0">
+                        No Image
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-medium text-gray-900 line-clamp-2">{product.title}</p>
+                        <div className="flex gap-3 flex-shrink-0">
+                          <Link href={`/dashboard/products/${product.id}`} className="text-blue-600 hover:text-blue-900">
+                            <Edit className="h-4 w-4" />
+                          </Link>
+                          <button onClick={() => handleDelete(product.id)} className="text-red-600 hover:text-red-900">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-0.5">{product.inventory_type} · {product.category_name}</p>
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                        <span className="text-sm font-medium text-gray-900">
+                          {product.price ? `₹${product.price.toLocaleString()}` : '-'}
+                        </span>
+                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                          product.active && !product.inactive_reason
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-gray-100 text-gray-800'
+                        }`}>
+                          {product.active && !product.inactive_reason ? 'Active' : 'Inactive'}
+                        </span>
+                        {product.sold && (
+                          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                            Sold
+                          </span>
+                        )}
+                      </div>
+                      {product.sku && (
+                        <p className="text-xs text-gray-400 mt-0.5">SKU: {product.sku}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop table (hidden on mobile) */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
@@ -528,16 +588,16 @@ export default function ProductsPage() {
             </div>
 
             {/* Pagination */}
-            <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200">
-              <div className="flex-1 flex items-center justify-between">
-                <div className="flex items-center gap-4">
+            <div className="bg-white px-4 py-3 border-t border-gray-200">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                   <p className="text-sm text-gray-700">
-                    Showing page <span className="font-medium">{pagination.page}</span> of{' '}
-                    <span className="font-medium">{pagination.totalPages}</span> (
-                    <span className="font-medium">{pagination.total}</span> total products)
+                    Page <span className="font-medium">{pagination.page}</span> of{' '}
+                    <span className="font-medium">{pagination.totalPages}</span>{' '}
+                    (<span className="font-medium">{pagination.total}</span> products)
                   </p>
                   <div className="flex items-center gap-2">
-                    <label className="text-sm text-gray-700">Items per page:</label>
+                    <label className="text-sm text-gray-700">Per page:</label>
                     <select
                       value={pagination.limit}
                       onChange={(e) => {
@@ -555,34 +615,32 @@ export default function ProductsPage() {
                     </select>
                   </div>
                 </div>
-                <div>
-                  <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
-                    <button
-                      onClick={() =>
-                        setPagination((prev) => ({
-                          ...prev,
-                          page: Math.max(1, prev.page - 1),
-                        }))
-                      }
-                      disabled={pagination.page === 1}
-                      className="relative inline-flex items-center px-4 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      onClick={() =>
-                        setPagination((prev) => ({
-                          ...prev,
-                          page: Math.min(prev.totalPages, prev.page + 1),
-                        }))
-                      }
-                      disabled={pagination.page === pagination.totalPages}
-                      className="relative inline-flex items-center px-4 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Next
-                    </button>
-                  </nav>
-                </div>
+                <nav className="inline-flex rounded-md shadow-sm -space-x-px self-start sm:self-auto">
+                  <button
+                    onClick={() =>
+                      setPagination((prev) => ({
+                        ...prev,
+                        page: Math.max(1, prev.page - 1),
+                      }))
+                    }
+                    disabled={pagination.page === 1}
+                    className="relative inline-flex items-center px-4 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={() =>
+                      setPagination((prev) => ({
+                        ...prev,
+                        page: Math.min(prev.totalPages, prev.page + 1),
+                      }))
+                    }
+                    disabled={pagination.page === pagination.totalPages}
+                    className="relative inline-flex items-center px-4 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </nav>
               </div>
             </div>
           </>

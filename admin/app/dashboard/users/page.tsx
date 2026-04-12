@@ -180,14 +180,14 @@ export default function UsersPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">User Management</h1>
-          <p className="text-gray-600 mt-2">Manage admin panel users and their access</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">User Management</h1>
+          <p className="text-sm sm:text-base text-gray-600 mt-1 sm:mt-2">Manage admin panel users and their access</p>
         </div>
         <button
           onClick={handleCreate}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center self-start sm:self-auto"
         >
           <Plus className="h-5 w-5 mr-2" />
           Add User
@@ -195,7 +195,62 @@ export default function UsersPage() {
       </div>
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile card list (hidden sm+) */}
+        <div className="block sm:hidden divide-y divide-gray-200">
+          {users.map((user) => (
+            <div key={user.id} className={`p-4 ${!user.active ? 'bg-gray-50 opacity-60' : ''}`}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900">{user.name}</p>
+                  <p className="text-xs text-gray-500">{user.email}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{user.phone}</p>
+                  <div className="flex items-center gap-2 mt-2 flex-wrap">
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                      user.role === 'ADMIN' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
+                    }`}>
+                      {user.role}
+                    </span>
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                      user.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}>
+                      {user.active ? 'Active' : 'Inactive'}
+                    </span>
+                    <span className="text-xs text-gray-400">
+                      {user.last_login_at ? new Date(user.last_login_at).toLocaleDateString() : 'Never logged in'}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 flex-shrink-0">
+                  <button onClick={() => handleEdit(user)} className="text-blue-600 hover:text-blue-900" title="Edit User">
+                    <Edit className="h-4 w-4" />
+                  </button>
+                  <button onClick={() => handleResetPassword(user)} className="text-yellow-600 hover:text-yellow-900" title="Reset Password">
+                    <Key className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => handleToggleActive(user)}
+                    className={user.active ? 'text-orange-600 hover:text-orange-900' : 'text-green-600 hover:text-green-900'}
+                    title={user.active ? 'Deactivate' : 'Activate'}
+                    disabled={user.id === currentUser?.id}
+                  >
+                    {user.active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                  <button
+                    onClick={() => handleDelete(user)}
+                    className="text-red-600 hover:text-red-900"
+                    title="Delete User"
+                    disabled={user.id === currentUser?.id}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop table (hidden on mobile) */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
@@ -289,8 +344,8 @@ export default function UsersPage() {
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-xl sm:rounded-lg p-6 w-full sm:max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-bold mb-4">
               {selectedUser ? 'Edit User' : 'Create New User'}
             </h2>
@@ -406,8 +461,8 @@ export default function UsersPage() {
 
       {/* Reset Password Modal */}
       {showPasswordModal && selectedUser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-xl sm:rounded-lg p-6 w-full sm:max-w-md">
             <h2 className="text-2xl font-bold mb-4">
               Reset Password for {selectedUser.name}
             </h2>

@@ -77,10 +77,10 @@ export default function DashboardPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
           Welcome back, {user?.name}!
         </h1>
-        <p className="mt-2 text-gray-600">
+        <p className="mt-1 sm:mt-2 text-sm sm:text-base text-gray-600">
           Here's what's happening with your catalog today.
         </p>
       </div>
