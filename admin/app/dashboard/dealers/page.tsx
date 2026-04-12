@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Building2, MapPin } from 'lucide-react';
-import api from '@/lib/api';
+import api, { getBackendUrl } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 
 interface Dealer {
@@ -31,7 +31,7 @@ interface Showroom {
 
 export default function DealersPage() {
   const { user } = useAuthStore();
-  const isAdmin = user?.role === 'ADMIN';
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
   
   const [dealers, setDealers] = useState<Dealer[]>([]);
   const [showrooms, setShowrooms] = useState<Showroom[]>([]);
@@ -339,7 +339,7 @@ export default function DealersPage() {
               <div className="mt-1 flex items-center gap-4">
                 {dealerFormData.logo_url && !logoFile && (
                   <img
-                    src={`http://localhost:3001${dealerFormData.logo_url}`}
+                    src={`${getBackendUrl()}${dealerFormData.logo_url}`}
                     alt="Current logo"
                     className="h-16 w-16 object-contain border border-gray-200 rounded"
                   />

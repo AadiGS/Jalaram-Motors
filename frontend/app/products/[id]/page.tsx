@@ -409,7 +409,7 @@ export default function ProductDetailsPage() {
             {/* Product Media Gallery - Mosaic Layout */}
             <div className="p-6 lg:p-8 bg-gray-50">
               {product.media && product.media.length > 0 ? (
-                <div className="grid grid-cols-4 grid-rows-4 gap-2 h-[400px] lg:h-[500px]">
+                <div className="grid grid-cols-4 grid-rows-4 gap-2 h-[300px] sm:h-[400px] lg:h-[500px]">
                   {/* Main Image (Large) */}
                   <div 
                     className="col-span-4 row-span-3 relative rounded-xl overflow-hidden cursor-pointer group shadow-sm"
@@ -578,20 +578,20 @@ export default function ProductDetailsPage() {
                 <dl className="space-y-3">
                   {product.sku && (
                     <div className="flex">
-                      <dt className="text-sm font-medium text-gray-500 w-32">
+                      <dt className="text-sm font-medium text-gray-500 w-24 sm:w-32">
                         SKU:
                       </dt>
                       <dd className="text-sm text-gray-900">{product.sku}</dd>
                     </div>
                   )}
                   <div className="flex">
-                    <dt className="text-sm font-medium text-gray-500 w-32">
+                    <dt className="text-sm font-medium text-gray-500 w-24 sm:w-32">
                       Dealer:
                     </dt>
                     <dd className="text-sm text-gray-900">{product.dealer_name}</dd>
                   </div>
                   <div className="flex">
-                    <dt className="text-sm font-medium text-gray-500 w-32">
+                    <dt className="text-sm font-medium text-gray-500 w-24 sm:w-32">
                       Availability:
                     </dt>
                     <dd className="text-sm text-gray-900">
@@ -645,13 +645,14 @@ export default function ProductDetailsPage() {
 
           {/* Product Specifications (Attributes) */}
           {product.attributes && product.attributes.length > 0 && (
-            <div className="border-t border-gray-200 p-8">
+            <div className="border-t border-gray-200 p-4 sm:p-8">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
                 Specifications
               </h3>
-              <div className="bg-gray-50 rounded-lg p-6">
-                <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <div className="bg-gray-50 rounded-lg p-4 sm:p-6">
+                <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-3 sm:gap-x-6 gap-y-3 sm:gap-y-4">
                   {product.attributes
+                    .filter((attr) => attr.attribute)
                     .sort((a, b) => {
                       const orderA = a.attribute?.display_order || 0;
                       const orderB = b.attribute?.display_order || 0;
@@ -817,7 +818,7 @@ export default function ProductDetailsPage() {
 
       {/* Sticky Contact Bar (Mobile) */}
       {settings?.enable_enquiry && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 md:hidden z-40 flex gap-3 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-3 sm:p-4 md:hidden z-40 flex gap-3 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
           <button
             onClick={() => setShowEnquiryForm(true)}
             className="flex-1 flex items-center justify-center px-4 py-3 bg-primary text-white rounded-xl font-bold text-sm active:bg-primary-light shadow-lg shadow-primary/30"

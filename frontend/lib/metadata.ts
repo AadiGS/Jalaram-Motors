@@ -87,7 +87,7 @@ export async function generateSEOMetadata(): Promise<Metadata> {
         },
       },
       alternates: {
-        canonical: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yoursite.com',
+        canonical: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.jalarammotors.com',
       },
     };
   } catch (error) {

@@ -88,15 +88,15 @@ export default function ContactPage() {
       <header className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-900">
-              {process.env.NEXT_PUBLIC_APP_NAME || 'Catalog Store'}
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+              {process.env.NEXT_PUBLIC_APP_NAME || 'Jalaram Motors'}
             </h1>
-            <nav className="flex space-x-4">
+            <nav className="flex space-x-2 sm:space-x-4 text-sm sm:text-base">
               <Link href="/" className="text-gray-700 hover:text-gray-900">
                 Home
               </Link>
               <Link href="/about" className="text-gray-700 hover:text-gray-900">
-                About Us
+                About
               </Link>
               <Link href="/contact" className="text-gray-700 hover:text-gray-900 font-semibold">
                 Contact
@@ -126,7 +126,7 @@ export default function ContactPage() {
             <>
               {/* Page Title */}
               <div className="mb-8">
-                <h2 className="text-3xl font-bold text-gray-900">Contact Us</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Contact Us</h2>
                 <p className="mt-2 text-gray-600">
                   Get in touch with us at our head office or any of our branches
                 </p>
@@ -149,7 +149,7 @@ export default function ContactPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     {dealer.contact_name && (
                       <div>
                         <h4 className="text-sm font-semibold text-gray-700 mb-2">Contact Person</h4>

@@ -173,12 +173,12 @@ export default function TestimonialCarousel() {
       </div>
 
       <div className="max-w-4xl mx-auto">
-        <h2 className="text-3xl font-bold text-center text-gray-900 mb-8">
+        <h2 className="text-2xl sm:text-3xl font-bold text-center text-gray-900 mb-8">
           What Our Customers Say
         </h2>
 
         <div
-          className="relative bg-white rounded-lg shadow-xl p-8 md:p-12 overflow-hidden"
+          className="relative bg-white rounded-lg shadow-xl p-5 sm:p-8 md:p-12 overflow-hidden"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
@@ -195,11 +195,11 @@ export default function TestimonialCarousel() {
             {/* Customer Image - Preloaded */}
             {currentTestimonial.customer_image_url && (
               <div className="flex-shrink-0">
-                <div className="relative h-24 w-24">
+                <div className="relative h-20 w-20 sm:h-24 sm:w-24">
                   <img
                     src={`${getBaseUrl()}${currentTestimonial.customer_image_url}`}
                     alt={currentTestimonial.customer_name}
-                    className="h-24 w-24 rounded-full object-cover border-4 border-blue-100 shadow-lg"
+                    className="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover border-4 border-blue-100 shadow-lg"
                     loading="eager"
                     style={{ 
                       imageRendering: 'crisp-edges',
@@ -212,7 +212,7 @@ export default function TestimonialCarousel() {
 
             {/* Testimonial Content */}
             <div className="flex-1 text-center md:text-left">
-              <p className="text-lg md:text-xl text-gray-700 italic mb-4 leading-relaxed">
+              <p className="text-base sm:text-lg md:text-xl text-gray-700 italic mb-4 leading-relaxed">
                 "{currentTestimonial.testimonial_text}"
               </p>
               <div className="flex flex-col items-center md:items-start">

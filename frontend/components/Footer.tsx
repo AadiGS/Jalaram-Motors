@@ -61,9 +61,9 @@ export default function Footer({ selectedDealerId }: { selectedDealerId?: string
   return (
     <footer className="bg-gray-900 text-gray-300 not-prose" style={{ all: 'unset', display: 'block', backgroundColor: '#111827', color: '#d1d5db', width: '100%' }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12" style={{ fontFamily: 'inherit', fontSize: 'inherit', lineHeight: 'inherit' }}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8" style={{ color: '#d1d5db' }}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8" style={{ color: '#d1d5db' }}>
           {/* Left Side - Dealer Contact & Quick Links */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
             {/* Dealer Contact Information */}
             {dealer && (
               <div>
@@ -173,7 +173,7 @@ export default function Footer({ selectedDealerId }: { selectedDealerId?: string
                           <div className="flex items-center gap-2">
                             <Globe className="h-4 w-4 text-gray-400 flex-shrink-0" />
                             <a
-                              href={settings.site_provider_contact.website}
+                              href={settings.site_provider_contact.website.startsWith('http') ? settings.site_provider_contact.website : `https://${settings.site_provider_contact.website}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-sm hover:text-white transition-colors"

@@ -4,13 +4,16 @@ import helmet from 'helmet';
 import path from 'path';
 import { appConfig } from './config/app.config';
 import { logger } from './common/logger';
-import { testDatabaseConnection, closeDatabaseConnection } from './common/database';
+import { db, testDatabaseConnection, closeDatabaseConnection } from './common/database';
 import { getRedisClient, closeRedisConnection } from './common/redis';
 import { errorHandler, notFoundHandler } from './common/middleware/error-handler';
 import { apiLimiter } from './common/middleware/rate-limit';
 import apiRoutes from './routes';
 
 const app: Application = express();
+
+// Trust proxy headers from Nginx/Cloudflare so rate limiter sees real client IPs
+app.set('trust proxy', 1);
 
 // Security middleware
 app.use(helmet({
@@ -58,6 +61,16 @@ app.get('/health', (req, res) => {
     environment: appConfig.nodeEnv,
     version: '1.0.0',
   });
+});
+
+// DB health check endpoint
+app.get('/health/db', async (req, res) => {
+  try {
+    await db.raw('SELECT 1');
+    res.json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() });
+  } catch (error: any) {
+    res.status(503).json({ status: 'error', database: 'disconnected', message: error.message });
+  }
 });
 
 // API routes

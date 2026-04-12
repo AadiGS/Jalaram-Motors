@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Save, Upload, RefreshCw } from 'lucide-react';
-import api from '@/lib/api';
+import api, { getBackendUrl } from '@/lib/api';
 import CarouselManager from '@/components/CarouselManager';
 import TestimonialManager from '@/components/TestimonialManager';
 import { useAuthStore } from '@/store/authStore';
@@ -57,7 +57,7 @@ interface Dealer {
 
 export default function SettingsPage() {
   const { user } = useAuthStore();
-  const isAdmin = user?.role === 'ADMIN';
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -184,8 +184,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200">
-        <nav className="-mb-px flex space-x-8">
+      <div className="border-b border-gray-200 overflow-x-auto">
+        <nav className="-mb-px flex space-x-8 min-w-max">
           {isAdmin && (
             <button
               onClick={() => setActiveTab('general')}
@@ -322,7 +322,7 @@ export default function SettingsPage() {
                 <div className="flex items-center space-x-4">
                   {settings.company_logo_url && (
                     <img
-                      src={`http://localhost:3001${settings.company_logo_url}`}
+                      src={`${getBackendUrl()}${settings.company_logo_url}`}
                       alt="Company Logo"
                       className="h-12 w-12 object-contain border border-gray-300 rounded"
                     />
@@ -614,7 +614,7 @@ export default function SettingsPage() {
                 <div className="flex items-center space-x-4">
                   {settings.welcome_popup_image_url && (
                     <img
-                      src={`http://localhost:3001${settings.welcome_popup_image_url}`}
+                      src={`${getBackendUrl()}${settings.welcome_popup_image_url}`}
                       alt="Welcome Popup"
                       className="h-32 w-auto object-contain border border-gray-300 rounded"
                     />
@@ -1137,7 +1137,7 @@ export default function SettingsPage() {
                   <div className="flex items-center space-x-4">
                     {settings.site_provider_logo_url && (
                       <img
-                        src={`http://localhost:3001${settings.site_provider_logo_url}`}
+                        src={`${getBackendUrl()}${settings.site_provider_logo_url}`}
                         alt="Provider Logo"
                         className="h-12 w-auto object-contain border border-gray-300 rounded"
                       />

@@ -57,7 +57,8 @@ const WatermarkedImage = memo(function WatermarkedImage({
         }
       } catch (error) {
         if (mountedRef.current) {
-          console.error('Failed to load watermark settings:', error);          setHasError(true);
+          console.error('Failed to load watermark settings:', error);
+          setHasError(true);
         }
       } finally {
         if (mountedRef.current) {

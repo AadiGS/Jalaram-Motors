@@ -136,7 +136,7 @@ export default function WelcomePopup() {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
       onClick={handleBackdropClick}
     >
-      <div className="relative max-w-2xl w-full bg-white rounded-lg shadow-2xl overflow-hidden animate-scale-in">
+      <div className="relative max-w-sm sm:max-w-md md:max-w-2xl w-full bg-white rounded-lg shadow-2xl overflow-hidden animate-scale-in">
         {/* Close Button */}
         <button
           onClick={handleClose}

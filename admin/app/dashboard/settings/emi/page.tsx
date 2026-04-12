@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { Plus, Edit2, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+import api from '@/lib/api';
 
 interface EmiSettings {
   id: number;
@@ -60,12 +58,10 @@ export default function EmiSettingsPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('auth_token');
-      const headers = { Authorization: `Bearer ${token}` };
-      
+
       const [settingsRes, banksRes] = await Promise.all([
-        axios.get(`${API_URL}/emi/settings`, { headers }),
-        axios.get(`${API_URL}/emi/banks?admin=true`, { headers })
+        api.get('/emi/settings'),
+        api.get('/emi/banks?admin=true')
       ]);
       
       setSettings(settingsRes.data);
@@ -80,12 +76,7 @@ export default function EmiSettingsPage() {
 
   const toggleEmiEnabled = async () => {
     try {
-      const token = localStorage.getItem('auth_token');
-      const response = await axios.put(
-        `${API_URL}/emi/settings`,
-        { is_enabled: !settings?.is_enabled },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const response = await api.put('/emi/settings', { is_enabled: !settings?.is_enabled });
       setSettings(response.data);
     } catch (error) {
       console.error('Error updating EMI settings:', error);
@@ -95,13 +86,10 @@ export default function EmiSettingsPage() {
 
   const handleSaveBank = async () => {
     try {
-      const token = localStorage.getItem('auth_token');
-      const headers = { Authorization: `Bearer ${token}` };
-      
       if (editingBank) {
-        await axios.put(`${API_URL}/emi/banks/${editingBank.id}`, bankForm, { headers });
+        await api.put(`/emi/banks/${editingBank.id}`, bankForm);
       } else {
-        await axios.post(`${API_URL}/emi/banks`, bankForm, { headers });
+        await api.post('/emi/banks', bankForm);
       }
       
       await fetchData();
@@ -120,10 +108,7 @@ export default function EmiSettingsPage() {
     }
     
     try {
-      const token = localStorage.getItem('auth_token');
-      await axios.delete(`${API_URL}/emi/banks/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await api.delete(`/emi/banks/${id}`);
       await fetchData();
     } catch (error) {
       console.error('Error deleting bank:', error);
@@ -133,13 +118,10 @@ export default function EmiSettingsPage() {
 
   const handleSaveConfig = async () => {
     try {
-      const token = localStorage.getItem('auth_token');
-      const headers = { Authorization: `Bearer ${token}` };
-      
       if (editingConfig) {
-        await axios.put(`${API_URL}/emi/configs/${editingConfig.id}`, configForm, { headers });
+        await api.put(`/emi/configs/${editingConfig.id}`, configForm);
       } else if (selectedBankId) {
-        await axios.post(`${API_URL}/emi/banks/${selectedBankId}/configs`, configForm, { headers });
+        await api.post(`/emi/banks/${selectedBankId}/configs`, configForm);
       }
       
       await fetchData();
@@ -159,10 +141,7 @@ export default function EmiSettingsPage() {
     }
     
     try {
-      const token = localStorage.getItem('auth_token');
-      await axios.delete(`${API_URL}/emi/configs/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await api.delete(`/emi/configs/${id}`);
       await fetchData();
     } catch (error) {
       console.error('Error deleting configuration:', error);

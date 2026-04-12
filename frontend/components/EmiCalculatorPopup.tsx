@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { X, ChevronDown, ChevronUp } from 'lucide-react';
+import api, { getApiUrl } from '@/lib/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+const API_URL = getApiUrl();
 
 interface EmiBankConfig {
   id: number;
@@ -52,7 +52,7 @@ export default function EmiCalculatorPopup({ productPrice, productName, onClose 
 
   const fetchBanks = async () => {
     try {
-      const response = await axios.get(`${API_URL}/emi/banks`);
+      const response = await api.get('/emi/banks');
       const activeBanks = response.data.filter((bank: EmiBank) => 
         bank.is_active && bank.configs.some((config: EmiBankConfig) => config.is_active)
       );
@@ -150,13 +150,13 @@ export default function EmiCalculatorPopup({ productPrice, productName, onClose 
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-white rounded-lg w-full max-w-full sm:max-w-2xl lg:max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="bg-blue-600 text-white p-6 flex justify-between items-start">
+        <div className="bg-blue-600 text-white p-4 sm:p-6 flex justify-between items-start">
           <div>
-            <h2 className="text-2xl font-bold mb-2">EMI Calculator</h2>
-            <p className="text-blue-100">{productName}</p>
-            <p className="text-xl font-semibold mt-2">Price: {formatCurrency(productPrice)}</p>
+            <h2 className="text-xl sm:text-2xl font-bold mb-2">EMI Calculator</h2>
+            <p className="text-blue-100 text-sm sm:text-base">{productName}</p>
+            <p className="text-lg sm:text-xl font-semibold mt-2">Price: {formatCurrency(productPrice)}</p>
           </div>
           <button
             onClick={onClose}
@@ -168,7 +168,7 @@ export default function EmiCalculatorPopup({ productPrice, productName, onClose 
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {loading ? (
             <div className="flex items-center justify-center h-64">
               <div className="text-gray-600">Loading EMI options...</div>
@@ -235,7 +235,7 @@ export default function EmiCalculatorPopup({ productPrice, productName, onClose 
                                 key={config.id}
                                 className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 hover:shadow-md transition-all"
                               >
-                                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-2 md:grid-cols-5 gap-2 sm:gap-4">
                                   <div>
                                     <p className="text-xs text-gray-500 uppercase mb-1">Tenure</p>
                                     <p className="font-semibold text-lg">{calculation.months} months</p>
@@ -264,7 +264,7 @@ export default function EmiCalculatorPopup({ productPrice, productName, onClose 
                                   </div>
                                 </div>
                                 <div className="mt-3 pt-3 border-t border-gray-200">
-                                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+                                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2 sm:gap-4 text-sm">
                                     <div className="col-span-2">
                                       <span className="text-gray-600">Interest payable:</span>
                                       <span className="font-medium text-gray-800 ml-2">

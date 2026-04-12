@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Upload, X, Star, Eye, EyeOff, GripVertical } from 'lucide-react';
-import api from '@/lib/api';
+import api, { getBackendUrl } from '@/lib/api';
 import WatermarkedImage from './WatermarkedImage';
 
 interface Media {
@@ -142,7 +142,7 @@ export default function ProductMediaManager({ productId }: Props) {
   };
 
   const getMediaUrl = (filePath: string) => {
-    return `http://localhost:3001${filePath}`;
+    return `${getBackendUrl()}${filePath}`;
   };
 
   if (loading) {

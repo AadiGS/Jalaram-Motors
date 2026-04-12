@@ -2,32 +2,40 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { 
-  LayoutDashboard, 
-  FolderTree, 
-  Package, 
-  Users, 
-  Building2, 
-  Flag, 
+import { useEffect, useState } from 'react';
+import {
+  LayoutDashboard,
+  FolderTree,
+  Package,
+  Users,
+  Building2,
+  Flag,
   Settings,
-  LogOut
+  LogOut,
+  Loader2
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 
 export const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'USER'] },
-  { name: 'Categories', href: '/dashboard/categories', icon: FolderTree, roles: ['ADMIN', 'USER'] },
-  { name: 'Products', href: '/dashboard/products', icon: Package, roles: ['ADMIN', 'USER'] },
-  { name: 'Dealers', href: '/dashboard/dealers', icon: Building2, roles: ['ADMIN', 'USER'] },
-  { name: 'Users', href: '/dashboard/users', icon: Users, roles: ['ADMIN'] },
-  { name: 'Flags', href: '/dashboard/flags', icon: Flag, roles: ['ADMIN', 'USER'] },
-  { name: 'Settings', href: '/dashboard/settings', icon: Settings, roles: ['ADMIN', 'USER'] },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'ADMIN', 'USER'] },
+  { name: 'Categories', href: '/dashboard/categories', icon: FolderTree, roles: ['SUPER_ADMIN', 'ADMIN', 'USER'] },
+  { name: 'Products', href: '/dashboard/products', icon: Package, roles: ['SUPER_ADMIN', 'ADMIN', 'USER'] },
+  { name: 'Dealers', href: '/dashboard/dealers', icon: Building2, roles: ['SUPER_ADMIN', 'ADMIN', 'USER'] },
+  { name: 'Users', href: '/dashboard/users', icon: Users, roles: ['SUPER_ADMIN', 'ADMIN'] },
+  { name: 'Flags', href: '/dashboard/flags', icon: Flag, roles: ['SUPER_ADMIN', 'ADMIN', 'USER'] },
+  { name: 'Settings', href: '/dashboard/settings', icon: Settings, roles: ['SUPER_ADMIN', 'ADMIN', 'USER'] },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+
+  // Clear loading state when navigation completes
+  useEffect(() => {
+    setNavigatingTo(null);
+  }, [pathname]);
 
   const handleLogout = () => {
     logout();
@@ -46,18 +54,29 @@ export default function Sidebar() {
             if (user && item.roles.includes(user.role)) {
               const Icon = item.icon;
               const isActive = pathname === item.href;
+              const isLoading = navigatingTo === item.href;
+
               return (
                 <Link
                   key={item.name}
                   href={item.href}
+                  onClick={() => {
+                    if (!isActive) setNavigatingTo(item.href);
+                  }}
                   className={`flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors ${
                     isActive
                       ? 'bg-gray-800 text-white'
                       : 'text-gray-300 hover:bg-gray-800 hover:text-white'
                   }`}
                 >
-                  <Icon className="mr-3 h-5 w-5" />
+                  {isLoading
+                    ? <Loader2 className="mr-3 h-5 w-5 animate-spin" />
+                    : <Icon className="mr-3 h-5 w-5" />
+                  }
                   {item.name}
+                  {isLoading && (
+                    <span className="ml-auto text-xs text-gray-400">Loading...</span>
+                  )}
                 </Link>
               );
             }

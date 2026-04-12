@@ -19,7 +19,7 @@ router.get('/settings', async (req, res) => {
 });
 
 // Update EMI settings (admin only)
-router.put('/settings', authenticate, authorize(UserRole.ADMIN), async (req, res) => {
+router.put('/settings', authenticate, authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN), async (req, res) => {
   try {
     const { is_enabled } = req.body;
     
@@ -102,7 +102,7 @@ router.get('/banks/:id', async (req, res) => {
 });
 
 // Create new bank (admin only)
-router.post('/banks', authenticate, authorize(UserRole.ADMIN), async (req, res) => {
+router.post('/banks', authenticate, authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN), async (req, res) => {
   try {
     const { name, logo_url, is_active = true, sort_order = 0 } = req.body;
     
@@ -119,7 +119,7 @@ router.post('/banks', authenticate, authorize(UserRole.ADMIN), async (req, res) 
 });
 
 // Update bank (admin only)
-router.put('/banks/:id', authenticate, authorize(UserRole.ADMIN), async (req, res) => {
+router.put('/banks/:id', authenticate, authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN), async (req, res) => {
   try {
     const { id } = req.params;
     const { name, logo_url, is_active, sort_order } = req.body;
@@ -148,7 +148,7 @@ router.put('/banks/:id', authenticate, authorize(UserRole.ADMIN), async (req, re
 });
 
 // Delete bank (admin only)
-router.delete('/banks/:id', authenticate, authorize(UserRole.ADMIN), async (req, res) => {
+router.delete('/banks/:id', authenticate, authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN), async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -166,7 +166,7 @@ router.delete('/banks/:id', authenticate, authorize(UserRole.ADMIN), async (req,
 });
 
 // Add bank configuration (admin only)
-router.post('/banks/:bankId/configs', authenticate, authorize(UserRole.ADMIN), async (req, res) => {
+router.post('/banks/:bankId/configs', authenticate, authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN), async (req, res) => {
   try {
     const { bankId } = req.params;
     const { months, interest_rate, one_time_charge = 0, charge_type = 'flat', is_active = true } = req.body;
@@ -190,7 +190,7 @@ router.post('/banks/:bankId/configs', authenticate, authorize(UserRole.ADMIN), a
 });
 
 // Update bank configuration (admin only)
-router.put('/configs/:id', authenticate, authorize(UserRole.ADMIN), async (req, res) => {
+router.put('/configs/:id', authenticate, authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN), async (req, res) => {
   try {
     const { id } = req.params;
     const { months, interest_rate, one_time_charge, charge_type, is_active } = req.body;
@@ -220,7 +220,7 @@ router.put('/configs/:id', authenticate, authorize(UserRole.ADMIN), async (req, 
 });
 
 // Delete bank configuration (admin only)
-router.delete('/configs/:id', authenticate, authorize(UserRole.ADMIN), async (req, res) => {
+router.delete('/configs/:id', authenticate, authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN), async (req, res) => {
   try {
     const { id } = req.params;
     

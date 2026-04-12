@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://www.yoursite.com",
+    url: "https://www.jalarammotors.com",
     siteName: "Gujarat's Premier Used Car Dealer",
     title: "Buy Used Cars in Gujarat | Certified Pre-Owned Vehicles",
     description: "Gujarat's most trusted used car dealer. Browse quality pre-owned vehicles with warranty in Anand, Ahmedabad, Vadodara. Best prices on certified used cars.",
@@ -53,17 +53,12 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: "https://www.yoursite.com",
+    canonical: "https://www.jalarammotors.com",
   },
-  icons: {
-    icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico' },
-    ],
-  },
-  verification: {
-    google: "your-google-verification-code",
-  },
+  // Favicon is set dynamically from company logo in ClientLayout
+  // verification: {
+  //   google: "ADD_YOUR_GOOGLE_VERIFICATION_CODE_HERE",
+  // },
 };
 
 export default function RootLayout({
@@ -76,7 +71,7 @@ export default function RootLayout({
       <head>
         <meta name="geo.region" content="IN-GJ" />
         <meta name="geo.placename" content="Gujarat" />
-        <link rel="canonical" href="https://www.yoursite.com" />
+        <link rel="canonical" href="https://www.jalarammotors.com" />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}

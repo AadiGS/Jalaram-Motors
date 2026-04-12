@@ -51,6 +51,27 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
           // Update document title (customer site - no "Admin -" prefix)
           document.title = settingsData.site_name;
         }
+
+        // Update favicon dynamically from company logo
+        if (settingsData?.company_logo_url && typeof document !== 'undefined') {
+          const faviconUrl = `${getBaseUrl()}${settingsData.company_logo_url}`;
+          // Update or create the favicon link tag
+          let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+          if (!link) {
+            link = document.createElement('link');
+            link.rel = 'icon';
+            document.head.appendChild(link);
+          }
+          link.href = faviconUrl;
+          // Also update apple-touch-icon if present
+          let appleLink = document.querySelector<HTMLLinkElement>("link[rel='apple-touch-icon']");
+          if (!appleLink) {
+            appleLink = document.createElement('link');
+            appleLink.rel = 'apple-touch-icon';
+            document.head.appendChild(appleLink);
+          }
+          appleLink.href = faviconUrl;
+        }
       } catch (error) {
         if (isMounted) {
           console.error('Failed to fetch settings:', error);

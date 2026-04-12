@@ -105,7 +105,7 @@ export default function HeroSearch() {
   };
 
   return (
-    <div className="relative bg-white text-primary overflow-hidden">
+    <div className="relative bg-white text-primary overflow-hidden h-[50vh] min-h-[400px]">
       {/* Background Image(s) with Overlay */}
       <div className="absolute inset-0 z-0 bg-white">
         {carouselEnabled && carouselImages.length > 0 ? (
@@ -137,18 +137,18 @@ export default function HeroSearch() {
         <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
         <div className="max-w-3xl">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6 font-heading text-slate-900">
+          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight mb-4 font-heading text-slate-900">
             Buy Quality <span className="text-orange-600">Used Cars in Gujarat</span>
           </h1>
-          <p className="text-lg md:text-xl text-gray-600 mb-10 max-w-2xl">
+          <p className="text-sm sm:text-base md:text-lg text-gray-600 mb-6 max-w-2xl">
             Explore certified pre-owned vehicles across Gujarat. 
             Verified quality, best prices, and hassle-free ownership experience.
           </p>
 
           {/* Search Widget */}
-          <div className="bg-white/95 backdrop-blur-md p-6 rounded-xl border border-gray-200 shadow-2xl">
+          <div className="bg-white/95 backdrop-blur-md p-4 sm:p-6 rounded-xl border border-gray-200 shadow-2xl">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
               
               {/* Make/Model Input */}

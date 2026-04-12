@@ -34,7 +34,7 @@ export default function UsersPage() {
   const [resetPassword, setResetPassword] = useState('');
 
   // Check if current user is admin
-  const isAdmin = currentUser?.role === 'ADMIN';
+  const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
 
   useEffect(() => {
     if (!isAdmin) {

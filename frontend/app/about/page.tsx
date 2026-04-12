@@ -60,15 +60,15 @@ export default function AboutPage() {
       <header className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-900">
-              {process.env.NEXT_PUBLIC_APP_NAME || 'Catalog Store'}
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+              {process.env.NEXT_PUBLIC_APP_NAME || 'Jalaram Motors'}
             </h1>
-            <nav className="flex space-x-4">
+            <nav className="flex space-x-2 sm:space-x-4 text-sm sm:text-base">
               <Link href="/" className="text-gray-700 hover:text-gray-900">
                 Home
               </Link>
               <Link href="/about" className="text-gray-700 hover:text-gray-900 font-semibold">
-                About Us
+                About
               </Link>
               <Link href="/contact" className="text-gray-700 hover:text-gray-900">
                 Contact
@@ -80,7 +80,7 @@ export default function AboutPage() {
 
       {/* Main Content */}
       <div className="flex-grow not-prose">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 not-prose">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 not-prose">
           {/* Back Button */}
           <Link
             href="/"

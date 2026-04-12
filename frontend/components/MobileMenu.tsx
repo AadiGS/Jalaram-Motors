@@ -64,7 +64,7 @@ export default function MobileMenu({ isOpen, onClose, siteName }: MobileMenuProp
 
               <div className="flex grow flex-col gap-y-5 overflow-y-auto bg-white px-6 pb-4">
                 <div className="flex h-16 shrink-0 items-center border-b border-gray-200">
-                  <h1 className="text-xl font-bold text-gray-900">{siteName}</h1>
+                  <h1 className="text-xl font-bold text-gray-900 truncate">{siteName}</h1>
                 </div>
                 <nav className="flex flex-1 flex-col">
                   <ul role="list" className="flex flex-1 flex-col gap-y-7">

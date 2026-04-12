@@ -6,7 +6,7 @@ import { UserRole } from '../../common/types';
 const router = Router();
 
 // All routes require authentication and admin role
-router.use(authenticate, authorize(UserRole.ADMIN));
+router.use(authenticate, authorize(UserRole.ADMIN, UserRole.SUPER_ADMIN));
 
 /**
  * @route   GET /api/admin-users

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import api, { getBackendUrl } from '@/lib/api';
 
 interface WatermarkSettings {
   enable_watermark: boolean;
@@ -42,8 +43,7 @@ export default function WatermarkedImage({
     // Fetch watermark settings from API
     const fetchWatermarkSettings = async () => {
       try {
-        const response = await fetch('http://localhost:3001/api/settings');
-        const data = await response.json();
+        const { data } = await api.get('/settings');
         if (data.success && data.data) {
           setWatermarkSettings({
             enable_watermark: data.data.enable_watermark,

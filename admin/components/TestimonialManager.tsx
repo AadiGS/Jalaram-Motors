@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Upload, Trash2, GripVertical, Eye, EyeOff } from 'lucide-react';
-import api from '@/lib/api';
+import api, { getBackendUrl } from '@/lib/api';
 
 interface Testimonial {
   id: string;
@@ -216,7 +216,7 @@ export default function TestimonialManager() {
             <div className="flex items-center space-x-4">
               {formData.customer_image_url && (
                 <img
-                  src={`http://localhost:3001${formData.customer_image_url}`}
+                  src={`${getBackendUrl()}${formData.customer_image_url}`}
                   alt="Customer"
                   className="h-16 w-16 object-cover rounded-full border border-gray-300"
                 />
@@ -307,7 +307,7 @@ export default function TestimonialManager() {
               
               {testimonial.customer_image_url && (
                 <img
-                  src={`http://localhost:3001${testimonial.customer_image_url}`}
+                  src={`${getBackendUrl()}${testimonial.customer_image_url}`}
                   alt={testimonial.customer_name}
                   className="h-12 w-12 object-cover rounded-full flex-shrink-0"
                 />

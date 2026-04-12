@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Package, Search, ArrowUpDown, ArrowUp, ArrowDown, X } from 'lucide-react';
-import api from '@/lib/api';
+import api, { getBackendUrl } from '@/lib/api';
 import Link from 'next/link';
 import WatermarkedImage from '@/components/WatermarkedImage';
 
@@ -443,7 +443,7 @@ export default function ProductsPage() {
                       {product.default_media ? (
                         <div className="relative h-16 w-16 rounded overflow-hidden">
                           <WatermarkedImage
-                            src={`http://localhost:3001${product.default_media.file_path}`}
+                            src={`${getBackendUrl()}${product.default_media.file_path}`}
                             alt={product.title}
                             fill
                             className="h-16 w-16"

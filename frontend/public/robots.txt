@@ -6,7 +6,7 @@ Allow: /
 Disallow: /admin/
 
 # Sitemap location
-Sitemap: https://www.yoursite.com/sitemap.xml
+Sitemap: https://www.jalarammotors.com/sitemap.xml
 
 # Specific directives for Google
 User-agent: Googlebot

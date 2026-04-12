@@ -2,6 +2,9 @@ import axios from 'axios';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
+/** Returns the backend base URL (without /api) for constructing image/asset URLs */
+export const getBackendUrl = () => API_URL.replace(/\/api\/?$/, '');
+
 export const api = axios.create({
   baseURL: API_URL,
   headers: {
@@ -11,9 +14,11 @@ export const api = axios.create({
 
 // Add auth token to requests
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('auth_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('auth_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
   return config;
 });
@@ -34,16 +39,18 @@ const processQueue = (error: any, token: string | null = null) => {
 };
 
 const handleAuthError = () => {
+  if (typeof window === 'undefined') return;
+
   // Clear all auth data
   localStorage.removeItem('auth_token');
   localStorage.removeItem('refresh_token');
   localStorage.removeItem('user');
-  
+
   // Trigger a custom event that the auth store can listen to
   window.dispatchEvent(new Event('auth-logout'));
-  
+
   // Redirect to login
-  if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+  if (!window.location.pathname.includes('/login')) {
     window.location.href = '/login';
   }
 };

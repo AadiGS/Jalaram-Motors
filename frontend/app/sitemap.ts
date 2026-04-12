@@ -3,7 +3,7 @@ import axios from 'axios';
 import { getApiUrl, getBaseUrl } from '@/lib/api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'http://localhost:3002';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3002';
   
   try {
     // Fetch products for dynamic URLs

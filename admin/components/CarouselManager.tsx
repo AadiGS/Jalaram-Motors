@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Upload, Trash2, GripVertical, ExternalLink, Eye, EyeOff } from 'lucide-react';
-import api from '@/lib/api';
+import api, { getBackendUrl } from '@/lib/api';
 
 interface CarouselImage {
   id: string;
@@ -212,7 +212,7 @@ export default function CarouselManager() {
               
               {/* Image Preview */}
               <img
-                src={`http://localhost:3001${image.image_url}`}
+                src={`${getBackendUrl()}${image.image_url}`}
                 alt={image.alt_text || 'Carousel'}
                 className="w-24 h-16 object-cover rounded border"
               />

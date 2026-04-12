@@ -188,9 +188,14 @@ export default function HomePage() {
     }
   }, [selectedCategory, attributeFilters, maxPrice]);
 
-  // Scroll to top when page changes
+  // Scroll to products section when page changes
   useEffect(() => {
-    window.scrollTo(0, 0);
+    const el = document.getElementById('products-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo(0, 0);
+    }
   }, [page]);
 
   const fetchDataAndFilters = async () => {    
@@ -276,7 +281,7 @@ export default function HomePage() {
       <MobileMenu 
         isOpen={mobileMenuOpen} 
         onClose={() => setMobileMenuOpen(false)} 
-        siteName={settings?.site_name || 'Catalog Store'}
+        siteName={settings?.site_name || 'Jalaram Motors'}
       />
       
       {/* Header */}
@@ -303,7 +308,7 @@ export default function HomePage() {
                 />
               )}
               <h1 className="text-lg sm:text-2xl font-bold text-gray-900 truncate">
-                {settings?.site_name || 'Catalog Store'}
+                {settings?.site_name || 'Jalaram Motors'}
               </h1>
             </div>
 
@@ -341,12 +346,12 @@ export default function HomePage() {
       <HeroSearch />
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex flex-col lg:flex-row gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
           {/* Sidebar - Filters */}
           <aside className="lg:w-64 flex-shrink-0">
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow p-6">
+            <div className="bg-white rounded-lg shadow p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900 flex items-center">
                   <Filter className="h-5 w-5 mr-2" />
@@ -442,7 +447,7 @@ export default function HomePage() {
           </aside>
 
           {/* Products Grid */}
-          <main className="flex-1">
+          <main id="products-section" className="flex-1">
             {loading ? (
               <div className="flex items-center justify-center h-64">
                 <div className="text-gray-500">Loading products...</div>
