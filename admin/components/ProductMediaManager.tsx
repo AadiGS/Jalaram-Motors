@@ -320,6 +320,8 @@ export default function ProductMediaManager({ productId }: Props) {
               onTouchStart={(e) => handleTouchStart(index, e)}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
+              onContextMenu={(e) => e.preventDefault()}
+              style={{ WebkitTouchCallout: 'none' } as React.CSSProperties}
               className={`group border-2 rounded-lg cursor-move select-none ${
                 item.is_default ? 'border-yellow-400' : 'border-gray-200'
               } ${!item.active ? 'opacity-50' : ''} ${
