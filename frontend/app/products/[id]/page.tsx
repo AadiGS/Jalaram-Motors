@@ -413,7 +413,7 @@ export default function ProductDetailsPage() {
                   {/* Main Image (Large) */}
                   <div 
                     className="col-span-4 row-span-3 relative rounded-xl overflow-hidden cursor-pointer group shadow-sm"
-                    onClick={() => setShowLightbox(true)}
+                    onClick={handleImageClick}
                   >
                     {product.media[selectedMediaIndex].file_type === 'image' ? (
                       <WatermarkedImage
@@ -735,86 +735,6 @@ export default function ProductDetailsPage() {
         </div>
       </div>
 
-      {/* Image Popup Modal */}
-      {showImagePopup && product.media && product.media.length > 0 && (
-        <div 
-          className="fixed inset-0 z-50 bg-black bg-opacity-95 flex items-center justify-center p-4"
-          onClick={closePopup}
-        >
-          <div className="relative w-[90vw] h-[90vh] flex items-center justify-center">
-            {/* Close Button */}
-            <button
-              onClick={closePopup}
-              className="absolute top-4 right-4 p-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-full text-white transition-all z-20"
-              aria-label="Close"
-            >
-              <X className="h-8 w-8" />
-            </button>
-
-            {/* Image Counter */}
-            <div className="absolute top-4 left-4 px-4 py-2 bg-black bg-opacity-50 rounded-full text-white z-20">
-              {selectedMediaIndex + 1} / {product.media.length}
-            </div>
-
-            {/* Previous Button */}
-            {product.media.length > 1 && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePreviousImage();
-                }}
-                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white bg-opacity-20 hover:bg-opacity-40 rounded-full text-white transition-all z-20"
-                aria-label="Previous image"
-              >
-                <ChevronLeft className="h-10 w-10" />
-              </button>
-            )}
-
-            {/* Image Display */}
-            <div 
-              className="relative w-full h-full flex items-center justify-center"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {product.media[selectedMediaIndex].file_type === 'image' ? (
-                <WatermarkedImage
-                  src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
-                  alt={product.title}
-                  fill
-                  className="w-full h-full"
-                  style={{ objectFit: 'contain' }}
-                  sizes="90vw"
-                  priority
-                />
-              ) : (
-                <video
-                  src={`${getBaseUrl()}${product.media[selectedMediaIndex].file_path.startsWith('/') ? '' : '/'}${product.media[selectedMediaIndex].file_path}`}
-                  controls
-                  className="max-w-full max-h-full"
-                />
-              )}
-            </div>
-
-            {/* Next Button */}
-            {product.media.length > 1 && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleNextImage();
-                }}
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white bg-opacity-20 hover:bg-opacity-40 rounded-full text-white transition-all z-20"
-                aria-label="Next image"
-              >
-                <ChevronRight className="h-10 w-10" />
-              </button>
-            )}
-
-            {/* Keyboard hint */}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black bg-opacity-50 rounded-full text-white text-sm z-20">
-              Use ← → arrow keys or click arrows to navigate
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Sticky Contact Bar (Mobile) */}
       {settings?.enable_enquiry && (
