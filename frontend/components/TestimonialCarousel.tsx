@@ -214,41 +214,39 @@ export default function TestimonialCarousel() {
             ))}
           </div>
 
-          {/* Navigation Arrows */}
+          {/* Arrows + Dots in one row — no overlap with content */}
           {testimonials.length > 1 && (
-            <>
+            <div className="flex justify-center items-center gap-3 mt-8">
               <button
                 onClick={goToPrevious}
-                className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 rounded-full bg-white shadow-lg hover:bg-gray-100 transition-colors"
+                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors flex-shrink-0"
                 aria-label="Previous testimonial"
               >
-                <ChevronLeft className="h-6 w-6 text-gray-600" />
+                <ChevronLeft className="h-5 w-5 text-gray-600" />
               </button>
+
+              <div className="flex items-center space-x-2">
+                {testimonials.map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => goToIndex(index)}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      index === currentIndex
+                        ? 'w-8 bg-blue-600'
+                        : 'w-2 bg-gray-300 hover:bg-gray-400'
+                    }`}
+                    aria-label={`Go to testimonial ${index + 1}`}
+                  />
+                ))}
+              </div>
+
               <button
                 onClick={goToNext}
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 rounded-full bg-white shadow-lg hover:bg-gray-100 transition-colors"
+                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors flex-shrink-0"
                 aria-label="Next testimonial"
               >
-                <ChevronRight className="h-6 w-6 text-gray-600" />
+                <ChevronRight className="h-5 w-5 text-gray-600" />
               </button>
-            </>
-          )}
-
-          {/* Dots Indicator */}
-          {testimonials.length > 1 && (
-            <div className="flex justify-center space-x-2 mt-8">
-              {testimonials.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => goToIndex(index)}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    index === currentIndex
-                      ? 'w-8 bg-blue-600'
-                      : 'w-2 bg-gray-300 hover:bg-gray-400'
-                  }`}
-                  aria-label={`Go to testimonial ${index + 1}`}
-                />
-              ))}
             </div>
           )}
         </div>
