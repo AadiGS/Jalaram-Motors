@@ -33,7 +33,7 @@ export function cacheMiddleware(ttlSeconds = 300, keyPrefix = '') {
     if (cached && cached.expiresAt > now) {
       res.setHeader('Content-Type', 'application/json');
       res.setHeader('X-Cache', 'HIT');
-      res.setHeader('Cache-Control', `public, max-age=${ttlSeconds}`);
+      res.setHeader('Cache-Control', 'no-store');
       return res.send(cached.data);
     }
 
@@ -47,7 +47,7 @@ export function cacheMiddleware(ttlSeconds = 300, keyPrefix = '') {
           expiresAt: now + ttlSeconds * 1000,
         });
         res.setHeader('X-Cache', 'MISS');
-        res.setHeader('Cache-Control', `public, max-age=${ttlSeconds}`);
+        res.setHeader('Cache-Control', 'no-store');
       }
       return originalJson(body);
     };
