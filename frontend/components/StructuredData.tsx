@@ -60,9 +60,9 @@ export default function StructuredData({ type = 'organization', data }: Structur
     return {
       "@context": "https://schema.org",
       "@type": "AutoDealer",
-      "@id": "https://www.jalarammotors.com",
+      "@id": "https://jm.somaiyagroup.com",
       "name": settings.site_name,
-      "url": "https://www.jalarammotors.com",
+      "url": "https://jm.somaiyagroup.com",
       "logo": settings.company_logo_url 
         ? `${getBaseUrl()}${settings.company_logo_url}` 
         : undefined,
@@ -115,14 +115,14 @@ export default function StructuredData({ type = 'organization', data }: Structur
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": settings.site_name,
-      "url": "https://www.jalarammotors.com",
+      "url": "https://jm.somaiyagroup.com",
       "description": "Buy quality used cars in Gujarat. Certified pre-owned vehicles with warranty.",
       "inLanguage": "en-IN",
       "potentialAction": {
         "@type": "SearchAction",
         "target": {
           "@type": "EntryPoint",
-          "urlTemplate": "https://www.jalarammotors.com/?search={search_term_string}"
+          "urlTemplate": "https://jm.somaiyagroup.com/?search={search_term_string}"
         },
         "query-input": "required name=search_term_string"
       }
@@ -138,7 +138,7 @@ export default function StructuredData({ type = 'organization', data }: Structur
           "@type": "ListItem",
           "position": 1,
           "name": "Used Cars Gujarat",
-          "item": "https://www.jalarammotors.com"
+          "item": "https://jm.somaiyagroup.com"
         }
       ]
     };

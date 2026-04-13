@@ -14,6 +14,8 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://jm.somaiyagroup.com';
+
 // Optimized metadata for SEO - Gujarat, Used Cars focus
 export const metadata: Metadata = {
   title: "Buy Used Cars in Gujarat | Certified Pre-Owned Vehicles | Best Deals on Resale Cars",
@@ -23,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://www.jalarammotors.com",
+    url: SITE_URL,
     siteName: "Gujarat's Premier Used Car Dealer",
     title: "Buy Used Cars in Gujarat | Certified Pre-Owned Vehicles",
     description: "Gujarat's most trusted used car dealer. Browse quality pre-owned vehicles with warranty in Anand, Ahmedabad, Vadodara. Best prices on certified used cars.",
@@ -53,9 +55,8 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: "https://www.jalarammotors.com",
+    canonical: SITE_URL,
   },
-  // Favicon is set dynamically from company logo in ClientLayout
   // verification: {
   //   google: "ADD_YOUR_GOOGLE_VERIFICATION_CODE_HERE",
   // },
@@ -71,7 +72,6 @@ export default function RootLayout({
       <head>
         <meta name="geo.region" content="IN-GJ" />
         <meta name="geo.placename" content="Gujarat" />
-        <link rel="canonical" href="https://www.jalarammotors.com" />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
