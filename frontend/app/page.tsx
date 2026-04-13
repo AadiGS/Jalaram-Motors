@@ -550,6 +550,167 @@ export default function HomePage() {
       {/* Testimonials Carousel */}
       <TestimonialCarousel />
 
+      {/* SEO Content Section */}
+      <section className="bg-white border-t border-gray-100 py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Headline */}
+          <div className="text-center mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">
+              Gujarat's Trusted Second Hand Car Dealer
+            </h2>
+            <p className="text-gray-600 max-w-3xl mx-auto text-sm sm:text-base leading-relaxed">
+              Looking to buy a second hand car in Gujarat? Jalaram Motors is your trusted
+              destination for certified pre-owned vehicles across Anand, Ahmedabad, Vadodara,
+              Surat, and Rajkot. Browse quality used cars with transparent pricing, warranty
+              assurance, and easy EMI options.
+            </p>
+          </div>
+
+          {/* Why Choose Us */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-12">
+            <div className="bg-blue-50 rounded-xl p-5 text-center">
+              <div className="text-blue-600 font-bold text-lg mb-1">Certified & Inspected</div>
+              <p className="text-sm text-gray-600">
+                Every pre-owned car undergoes a thorough multi-point quality inspection before
+                listing, so you buy with confidence.
+              </p>
+            </div>
+            <div className="bg-blue-50 rounded-xl p-5 text-center">
+              <div className="text-blue-600 font-bold text-lg mb-1">Transparent Pricing</div>
+              <p className="text-sm text-gray-600">
+                No hidden charges. Get the best price on second hand cars in Gujarat with clear
+                documentation and honest valuations.
+              </p>
+            </div>
+            <div className="bg-blue-50 rounded-xl p-5 text-center">
+              <div className="text-blue-600 font-bold text-lg mb-1">Easy EMI Available</div>
+              <p className="text-sm text-gray-600">
+                Flexible finance and EMI plans on most used cars. Drive home your dream car
+                without stretching your budget.
+              </p>
+            </div>
+          </div>
+
+          {/* City Coverage */}
+          <div className="bg-gray-50 rounded-xl p-6 sm:p-8 mb-12">
+            <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2 text-center">
+              Buy Pre-Owned Cars Across Gujarat
+            </h3>
+            <p className="text-sm text-gray-500 text-center mb-5">
+              We serve customers from all major cities in Gujarat
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-center text-sm">
+              {[
+                'Anand', 'Ahmedabad', 'Vadodara', 'Surat', 'Rajkot',
+                'Gandhinagar', 'Bharuch', 'Nadiad', 'Kheda', 'Navsari',
+              ].map((city) => (
+                <div
+                  key={city}
+                  className="bg-white rounded-lg py-2 px-3 text-gray-700 font-medium shadow-sm border border-gray-100"
+                >
+                  Used Cars in {city}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* FAQ */}
+          <div className="max-w-3xl mx-auto">
+            <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-6 text-center">
+              Frequently Asked Questions
+            </h3>
+            <div className="space-y-3">
+              {[
+                {
+                  q: 'Where can I buy a second hand car in Gujarat?',
+                  a: 'Jalaram Motors has showrooms across Gujarat including Anand, Ahmedabad, and Vadodara. Browse our full inventory online and visit your nearest branch to inspect the vehicle before purchase.',
+                },
+                {
+                  q: 'Are the used cars certified and quality-checked?',
+                  a: 'Yes, every pre-owned vehicle at Jalaram Motors goes through a thorough multi-point quality inspection. We offer certified used cars with warranty and transparent pricing with no hidden charges.',
+                },
+                {
+                  q: 'Do you offer EMI or financing options for used cars?',
+                  a: 'Yes, we provide easy EMI and financing options for most of our pre-owned vehicles. Contact our team at any showroom or reach us online to know the latest EMI schemes available.',
+                },
+                {
+                  q: 'What brands of used cars are available at Jalaram Motors?',
+                  a: 'We stock a wide range of certified pre-owned cars including hatchbacks, sedans, SUVs, MUVs, and luxury cars from brands like Maruti, Hyundai, Honda, Toyota, Tata, Mahindra, and more — all available across Gujarat.',
+                },
+                {
+                  q: 'How do I sell my car to Jalaram Motors?',
+                  a: 'You can contact us at any of our Gujarat showrooms to get a free valuation for your used car. We offer competitive prices and a hassle-free process to purchase your pre-owned vehicle.',
+                },
+              ].map(({ q, a }, i) => (
+                <details
+                  key={i}
+                  className="bg-gray-50 rounded-lg p-4 sm:p-5 group border border-gray-100"
+                >
+                  <summary className="font-medium text-gray-900 cursor-pointer list-none flex justify-between items-center gap-2">
+                    <span>{q}</span>
+                    <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0 group-open:rotate-90 transition-transform" />
+                  </summary>
+                  <p className="mt-3 text-sm text-gray-600 leading-relaxed">{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* FAQPage structured data */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              mainEntity: [
+                {
+                  '@type': 'Question',
+                  name: 'Where can I buy a second hand car in Gujarat?',
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'Jalaram Motors has showrooms across Gujarat including Anand, Ahmedabad, and Vadodara. Browse our full inventory online and visit your nearest branch to inspect the vehicle before purchase.',
+                  },
+                },
+                {
+                  '@type': 'Question',
+                  name: 'Are the used cars certified and quality-checked?',
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'Yes, every pre-owned vehicle at Jalaram Motors goes through a thorough multi-point quality inspection. We offer certified used cars with warranty and transparent pricing with no hidden charges.',
+                  },
+                },
+                {
+                  '@type': 'Question',
+                  name: 'Do you offer EMI or financing options for used cars?',
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'Yes, we provide easy EMI and financing options for most of our pre-owned vehicles. Contact our team at any showroom or reach us online to know the latest EMI schemes available.',
+                  },
+                },
+                {
+                  '@type': 'Question',
+                  name: 'What brands of used cars are available at Jalaram Motors?',
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'We stock a wide range of certified pre-owned cars including hatchbacks, sedans, SUVs, MUVs, and luxury cars from brands like Maruti, Hyundai, Honda, Toyota, Tata, Mahindra, and more — all available across Gujarat.',
+                  },
+                },
+                {
+                  '@type': 'Question',
+                  name: 'How do I sell my car to Jalaram Motors?',
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'You can contact us at any of our Gujarat showrooms to get a free valuation for your used car. We offer competitive prices and a hassle-free process to purchase your pre-owned vehicle.',
+                  },
+                },
+              ],
+            }),
+          }}
+        />
+      </section>
+
       {/* Footer */}
       <Footer selectedDealerId={null} />
     </div>
